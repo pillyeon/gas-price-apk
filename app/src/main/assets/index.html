@@ -54,12 +54,19 @@ button,select{font-family:inherit}
 
 /* ---------- header ---------- */
 .top{display:block}
-.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.top h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.22}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.top h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.22;min-width:0}
 .top .sub{margin-top:2px;font-size:11px;color:var(--muted);font-weight:500;line-height:1.35;word-break:keep-all}
-.refresh{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;box-shadow:0 1px 2px rgba(30,33,36,.05);transition:background .12s,transform .12s}
-.refresh:hover{background:#fbf9f4}
-.refresh:active{transform:translateY(1px);background:#f1eee6}
+.top-actions{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.hbtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;cursor:pointer;box-shadow:0 1px 2px rgba(30,33,36,.05);transition:background .12s,transform .12s}
+.hbtn:hover{background:#fbf9f4}
+.hbtn:active{transform:translateY(1px);background:#f1eee6}
+.hbtn:disabled{opacity:.62;cursor:default}
+@media (max-width:389px){
+  .top h1{font-size:16.5px}
+  .top-actions{gap:3px}
+  .hbtn{font-size:10.5px;padding:0 7px;min-height:32px}
+}
 
 /* ---------- filters (3-column horizontal, compact) ---------- */
 .filters{margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 6px;align-items:end}
@@ -83,7 +90,8 @@ select{
 .seg button:disabled{opacity:.65;cursor:default}
 
 /* ---------- notice ---------- */
-.notice{margin-top:8px;padding:7px 10px;border-radius:10px;background:#fbf3df;border:1px solid #efe0b8;color:#6b5310;font-size:11.5px;line-height:1.45}
+.notice{margin-top:8px;padding:7px 10px;border-radius:10px;background:#fbf3df;border:1px solid #efe0b8;color:#6b5310;font-size:11.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.notice.err{background:#fdecea;border-color:#f3c2bc;color:#8a1c13}
 
 /* ---------- hero (horizontal 3-KPI grid) ---------- */
 .hero{margin-top:8px;background:var(--hero);color:#fff;border-radius:14px;padding:10px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}
@@ -181,6 +189,29 @@ svg.chart text{font-family:inherit}
 /* ---------- footer ---------- */
 .foot{margin-top:14px;font-size:10.5px;color:var(--muted);line-height:1.5}
 
+/* ---------- API 키 설정 모달 · 토스트 ---------- */
+.modal-wrap{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,22,24,.48)}
+.modal-card{width:100%;max-width:400px;max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:16px;padding:18px 16px 14px;box-shadow:0 18px 48px rgba(0,0,0,.28);color:var(--ink)}
+.modal-card h2{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:0}
+.modal-card p{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.modal-link{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fbf9f4;font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none;word-break:keep-all}
+.modal-link:active{background:#f1eee6}
+.modal-card label{display:block;margin-top:12px;font-size:11.5px;font-weight:700}
+.modal-card input{display:block;width:100%;margin-top:5px;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff}
+.modal-card input:focus{outline:2px solid var(--gold-deep);outline-offset:1px}
+.modal-hint{margin-top:6px;font-size:11px;color:var(--muted);line-height:1.45;word-break:keep-all}
+.key-status{margin-top:10px;padding:8px 10px;border-radius:9px;background:#f4f2ec;font-size:11.5px;font-weight:700;color:#3d4247;line-height:1.4;word-break:keep-all}
+.key-status.live{background:#e8f4ee;color:#145c4a}
+.key-diag{margin-top:6px;padding:8px 10px;border-radius:9px;background:#fdecea;border:1px solid #f3c2bc;color:#8a1c13;font-size:11px;line-height:1.45;word-break:anywhere}
+.modal-actions{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.btn{flex:1 1 0;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:active{background:#f1eee6}
+.btn.primary{flex:1 1 100%;border-color:var(--gold-deep);background:var(--gold-deep);color:#fff}
+.btn.primary:active{background:#77560d}
+.btn.danger{color:#9a2a1c;border-color:#ecc8c2}
+.toast{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom));z-index:90;width:max-content;max-width:calc(100vw - 32px);padding:9px 14px;border-radius:999px;background:rgba(30,33,36,.94);color:#fff;font-size:12px;font-weight:700;line-height:1.35;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.toast.hide{display:none}
+
 /* ---------- to top ---------- */
 .totop{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:40px;padding:0 13px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink);box-shadow:0 4px 14px rgba(30,33,36,.12);cursor:pointer;transition:transform .12s,background .12s}
 .totop:active{transform:translateY(1px);background:#f1eee6}
@@ -191,7 +222,10 @@ svg.chart text{font-family:inherit}
   <header class="top">
     <div class="top-row">
       <h1>일산역 인근 기름값</h1>
-      <a class="refresh" href="prompt:일산역 인근 기름값 미니앱 가격을 최신으로 다시 확인해 업데이트해 줘">새로고침</a>
+      <div class="top-actions">
+        <button type="button" class="hbtn" id="btnApiKey" aria-label="오피넷 API 키 설정">⚙️ API 키</button>
+        <button type="button" class="hbtn" id="btnRefresh" aria-label="오피넷 실시간으로 가격 새로고침">🔄 새로고침</button>
+      </div>
     </div>
     <p class="sub" id="subLine">일산서구·일산동구 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준</p>
   </header>
@@ -245,6 +279,7 @@ svg.chart text{font-family:inherit}
 
   <div id="geoNote" class="notice" hidden></div>
   <div id="dataNotice" class="notice" hidden></div>
+  <div id="apiBanner" class="notice err" hidden></div>
 
   <section id="hero" class="hero" aria-label="최저가 요약"></section>
 
@@ -266,7 +301,7 @@ svg.chart text{font-family:inherit}
   <section class="section stack-sm" id="gasSection">
     <div class="sec-head">
       <h2 class="sec-title">휘발유 순위</h2>
-      <p class="sec-sum">상위 10곳 · 전체 19곳 · 평균 1,764원 · 12/25 07:58(18곳) 평균 1,765원</p>
+      <p class="sec-sum" id="gasSummary">상위 10곳 · 전체 19곳 · 평균 1,764원 · 12/25 07:58(18곳) 평균 1,765원</p>
     </div>
     <ul class="ranks" id="gasRanks"></ul>
   </section>
@@ -282,22 +317,45 @@ svg.chart text{font-family:inherit}
   <section class="section lpg stack-sm" id="lpgSection">
     <div class="sec-head">
       <h2 class="sec-title">LPG 순위</h2>
-      <p class="sec-sum">9곳 · 평균 1,146원 · 12/25 07:58과 같음</p>
+      <p class="sec-sum" id="lpgSummary">9곳 · 평균 1,146원 · 12/25 07:58과 같음</p>
     </div>
     <ul class="ranks" id="lpgRanks"></ul>
   </section>
 
-  <p class="foot">한국석유공사 오피넷(www.opinet.co.kr)에서 2026. 12. 27. 오후 1:55에 직접 조회한 가격입니다. 공식 평균판매가격(점선)은 오피넷 공시 기준일 2026-12-26 기준입니다. 주유소 좌표는 오피넷 지도 좌표를 위경도로 변환한 값이며, 거리는 일산역 또는 현위치에서의 직선거리(하버사인)입니다. 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다.</p>
+  <p class="foot" id="footNote">한국석유공사 오피넷(www.opinet.co.kr)에서 2026. 12. 27. 오후 1:55에 직접 조회한 가격입니다. 공식 평균판매가격(점선)은 오피넷 공시 기준일 2026-12-26 기준입니다. 주유소 좌표는 오피넷 지도 좌표를 위경도로 변환한 값이며, 거리는 일산역 또는 현위치에서의 직선거리(하버사인)입니다. 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다.</p>
 </div>
 
 <button type="button" class="totop" id="toTop" aria-label="페이지 맨 위로 이동">↑ 맨 위로</button>
+
+<!-- ⚙️ API 키 설정 -->
+<div class="modal-wrap" id="settingsOverlay" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">⚙️ API 키 설정</h2>
+    <p>오피넷 무료 오픈API 인증키를 넣으면 <b>🔄 새로고침</b> 때마다 지금 기준 위치의 반경 5km 실시간 가격을 불러와요. 키는 이 기기 저장소에만 보관하고 오피넷 호출에만 써요.</p>
+    <a class="modal-link" id="opinetKeyLink" href="https://www.opinet.co.kr/user/custapi/openApiIntro.do" target="_blank" rel="noopener">
+      <span>오피넷 무료 인증키 발급 페이지 열기</span><span aria-hidden="true">↗</span>
+    </a>
+    <label for="apiKeyInput">오피넷 인증키</label>
+    <input id="apiKeyInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="오피넷에서 발급받은 인증키를 붙여넣어 주세요">
+    <div class="modal-hint">키는 이 기기의 앱 저장소(localStorage)에만 저장되고 오피넷 호출 외에는 쓰지 않아요. 비워 두고 저장하거나 삭제를 누르면 내장 데이터로 돌아가요.</div>
+    <div class="key-status" id="keyStatus">내장 스냅샷 사용 중 (12/27 13:55)</div>
+    <div class="key-diag" id="apiDiag" hidden></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="settingsSave" type="button">저장하고 바로 불러오기</button>
+      <button class="btn danger" id="settingsDelete" type="button">삭제(내장 데이터 사용)</button>
+      <button class="btn" id="settingsClose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hide" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
   "use strict";
 
   /* ---------------- data (2026-12-27 오후 1:55 오피넷 직접 조회) ---------------- */
-  const GAS = [
+  let GAS = [
     {name:"태림주유소", brand:"HD현대오일뱅크", area:"일산서구 가좌동", addr:"경기 고양시 일산서구 송산로 406", price:1745, prev:1745, week:1755, lat:37.685485, lng:126.723998},
     {name:"안곡주유소", brand:"HD현대오일뱅크", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 831", price:1750, prev:1750, week:1752, lat:37.681293, lng:126.787987},
     {name:"(주)원흥 풍동지점", brand:"HD현대오일뱅크", area:"일산동구 풍동", addr:"경기 고양시 일산동구 무궁화로 299", price:1750, prev:null, week:null, lat:37.675364, lng:126.793185},
@@ -309,7 +367,7 @@ svg.chart text{font-family:inherit}
     {name:"(주)주연덕이 셀프주유소", brand:"HD현대오일뱅크", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로292번길 13(덕이동)", price:1754, prev:1754, week:1754, lat:37.702709, lng:126.733122},
     {name:"설문IC셀프주유소", brand:"HD현대오일뱅크", area:"일산동구 설문동", addr:"경기 고양시 일산동구 고봉로 799", price:1758, prev:1758, week:1758, lat:37.726089, lng:126.795901}
   ];
-  const DIESEL = [
+  let DIESEL = [
     {name:"신덕이로주유소", brand:"SK에너지", bk:"sk", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 36 (덕이동)", price:1731, lat:37.689707, lng:126.755492},
     {name:"㈜보성중산주유소", brand:"SK에너지", bk:"sk", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 834 (중산동)", price:1731, lat:37.680921, lng:126.787644},
     {name:"안곡주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 831", price:1731, lat:37.681293, lng:126.787987},
@@ -374,7 +432,7 @@ svg.chart text{font-family:inherit}
     {name:"(주)주연덕이 셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로292번길 13(덕이동)", price:1899, lat:37.702709, lng:126.733122},
     {name:"삼일주유소", brand:"SK에너지", bk:"sk", area:"일산동구 식사동", addr:"경기 고양시 일산동구 견달산로 252 (식사동)", price:1939, lat:37.688375, lng:126.820119}
   ];
-  const LPG = [
+  let LPG = [
     {name:"신우에너지(주)", brand:"SK에너지", area:"일산동구 성석동", addr:"경기 고양시 일산동구 고봉로 470", price:1105, prev:1105, week:1105, lat:37.70058, lng:126.781537},
     {name:"일산충전소", brand:"SK에너지", area:"일산동구 식사동", addr:"경기 고양시 일산동구 무궁화로 362(식사동)", price:1105, prev:1105, week:1105, lat:37.677277, lng:126.799514},
     {name:"SK행복충전 원일에너지충전소", brand:"SK가스", area:"일산동구 문봉동", addr:"경기 고양시 일산동구 문원길 37", price:1110, prev:1110, week:1110, lat:37.710081, lng:126.819329},
@@ -385,8 +443,8 @@ svg.chart text{font-family:inherit}
     {name:"SK행복충전 신우에너지 풍동충전소", brand:"SK가스", area:"일산동구 식사동", addr:"경기 고양시 일산동구 고양대로 1026", price:1202, prev:1202, week:1202, lat:37.672436, lng:126.806646},
     {name:"SK행복충전 신우에너지 신도시충전소", brand:"SK가스", area:"일산동구 백석동", addr:"경기 고양시 일산동구 경의로 234 (백석동)", price:1202, prev:1202, week:1202, lat:37.651603, lng:126.797925}
   ];
-  const GAS_AVG = 1764;   // 일산서구·일산동구 HD현대오일뱅크 19곳 평균 (1,764.1원)
-  const LPG_AVG = 1146;   // SK 9곳 평균 (1,146.3원)
+  let GAS_AVG = 1764;   // 일산서구·일산동구 HD현대오일뱅크 19곳 평균 (1,764.1원)
+  let LPG_AVG = 1146;   // SK 9곳 평균 (1,146.3원)
 
   const GAS_BRANDS = {all:"전체 회사", hyundai:"현대오일뱅크", sk:"SK", altteul:"알뜰주유소", gs:"GS칼텍스", nh:"NH-OIL", soil:"S-OIL"};
   const DIESEL_BRANDS = GAS_BRANDS;
@@ -402,16 +460,69 @@ svg.chart text{font-family:inherit}
   // 경유 점선(고양시 공시)은 12/24~12/26만, 경유 실선(일산 63곳 평균)은 12/27만 수집됨
   const DAY = 86400000;
   const DATA_START = new Date(2026, 10, 26);
-  const DATA_END = new Date(2026, 11, 27);
+  let DATA_END = new Date(2026, 11, 27);
   const GAS_SOLID = [1825.3,1825.4,1825.5,1825.6,1825.5,null,1825.5,1825.7,1825.6,null,null,null,1824.5,1824.5,1824.2,1822.7,1821.9,null,null,null,null,1782.0,1779.9,1778.8,1778.1,1776.5,1774.8,1773.2,1771.5,null,null,1770.57];
   const GAS_DASH  = [1824.36,1824.48,1824.60,1824.78,1824.90,1824.98,1825.10,1825.20,1825.36,1825.58,1825.20,1824.80,1823.60,1822.18,1821.90,1822.40,1821.95,1817.80,1810.60,1797.70,1785.10,1782.00,1779.90,1778.60,1777.90,1775.50,1773.70,1773.20,1772.54,1772.33,1772.13,null];
   const DIESEL_SOLID = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1759.33];
   const DIESEL_DASH  = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1761.98,1760.94,1761.19,null];
   const LPG_SOLID = [null,1146.8,1146.5,1146.4,1146.5,null,1146.4,1147.0,1147.9,null,null,null,null,1144.2,null,null,1144.2,1149.8,1150.0,null,1149.3,1144.8,1144.2,1144.1,1144.1,1144.1,1144.1,1144.1,1144.1,null,null,1144.14];
   const LPG_DASH  = [1180.72,1180.76,1180.78,1180.75,1180.70,1180.60,1180.45,1180.30,1180.20,1180.15,1180.10,1179.95,1179.84,1179.95,1180.05,1180.15,1180.20,1180.25,1180.15,1180.20,1180.10,1180.05,1180.15,1180.05,1180.20,1180.10,1180.05,1180.00,1180.13,1179.84,1180.12,null];
-  const RECS = GAS_SOLID.map(function(_,i){
+  let RECS = GAS_SOLID.map(function(_,i){
     return {date:new Date(DATA_START.getTime()+i*DAY), gasS:GAS_SOLID[i], gasD:GAS_DASH[i], dieselS:DIESEL_SOLID[i], dieselD:DIESEL_DASH[i], lpgS:LPG_SOLID[i], lpgD:LPG_DASH[i]};
   });
+
+  /* ---------------- 내장 스냅샷 백업 (키 삭제 시 되돌리기) ---------------- */
+  const SNAP = {
+    GAS: GAS.map(function(s){ return Object.assign({}, s); }),
+    DIESEL: DIESEL.map(function(s){ return Object.assign({}, s); }),
+    LPG: LPG.map(function(s){ return Object.assign({}, s); }),
+    GAS_AVG: GAS_AVG,
+    LPG_AVG: LPG_AVG,
+    RECS: RECS.map(function(r){ return Object.assign({}, r); }),
+    DATA_END: new Date(DATA_END.getTime()),
+    SUB: "일산서구·일산동구 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준",
+    GAS_SUM: "상위 10곳 · 전체 19곳 · 평균 1,764원 · 12/25 07:58(18곳) 평균 1,765원",
+    LPG_SUM: "9곳 · 평균 1,146원 · 12/25 07:58과 같음",
+    FOOT: "한국석유공사 오피넷(www.opinet.co.kr)에서 2026. 12. 27. 오후 1:55에 직접 조회한 가격입니다. 공식 평균판매가격(점선)은 오피넷 공시 기준일 2026-12-26 기준입니다. 주유소 좌표는 오피넷 지도 좌표를 위경도로 변환한 값이며, 거리는 일산역 또는 현위치에서의 직선거리(하버사인)입니다. 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다."
+  };
+
+  /* v1.1.0 상수 */
+  const STORE_KEY_API = "opinet.apiKey.v1";
+  const STORE_KEY_CACHE = "opinet.liveCache.v1";
+  const STORE_KEY_PARAM = "opinet.keyParam.v1";
+  const OPINET_HOST = "https://www.opinet.co.kr/api/";
+  const OPINET_KEY_PAGE = "https://www.opinet.co.kr/user/custapi/openApiIntro.do";
+  const RADIUS_M = 5000;
+  const FETCH_MS = 12000;
+
+  /* 상표 코드 → 표시이름·필터키 (오피넷 공식 문서 POLL_DIV_CD)
+     RTE:자영알뜰, RTO:알뜰, RTX:고속도로알뜰 → 앱의 '알뜰주유소' 필터 / NHO:농협알뜰 → 앱의 'NH-OIL' 필터 */
+  const DIV_BRAND = {
+    SKE:{brand:"SK에너지", bk:"sk"}, SKG:{brand:"SK가스", bk:"sk"}, GSC:{brand:"GS칼텍스", bk:"gs"},
+    HDO:{brand:"HD현대오일뱅크", bk:"hyundai"}, SOL:{brand:"S-OIL", bk:"soil"},
+    RTE:{brand:"알뜰주유소", bk:"altteul"}, RTO:{brand:"알뜰주유소", bk:"altteul"}, RTX:{brand:"알뜰주유소", bk:"altteul"},
+    NHO:{brand:"NH-OIL", bk:"nh"}, E1G:{brand:"E1", bk:"e1"}, ETC:{brand:"자가상표", bk:"self"}
+  };
+  const BRAND_TO_BK = {"HD현대오일뱅크":"hyundai", "현대오일뱅크":"hyundai", "SK에너지":"sk", "SK가스":"sk", "GS칼텍스":"gs", "S-OIL":"soil", "알뜰주유소":"altteul", "NH-OIL":"nh", "E1":"e1", "자가상표":"self"};
+  function brandOf(code){
+    const d = String(code || "").trim().toUpperCase();
+    return DIV_BRAND[d] || {brand: d || "기타", bk: "etc"};
+  }
+  function normStation(s){
+    if(!s.bk && BRAND_TO_BK[s.brand]) s.bk = BRAND_TO_BK[s.brand];
+    return s;
+  }
+  GAS.forEach(normStation); DIESEL.forEach(normStation); LPG.forEach(normStation);
+
+  /* 내장 스냅샷과 이름으로 매칭해 주소·이전 기록(12/25·12/18)을 이어 붙인다 */
+  const SNAP_MATCH = (function(){
+    function byName(arr){
+      const m = {};
+      arr.forEach(function(s){ if(!m[s.name]) m[s.name] = { area: s.area || "", addr: s.addr || "", prev: s.prev, week: s.week, lat: s.lat, lng: s.lng }; });
+      return m;
+    }
+    return { gas: byName(SNAP.GAS), diesel: byName(SNAP.DIESEL), lpg: byName(SNAP.LPG) };
+  })();
 
   /* ---------------- helpers ---------------- */
   function fmt(n){ return Number(n).toLocaleString("ko-KR"); }
@@ -433,11 +544,17 @@ svg.chart text{font-family:inherit}
   }
 
   const state = {
-    gas_brand: load("gas_brand", Object.keys(GAS_BRANDS), "hyundai"),
-    diesel_brand: load("diesel_brand", Object.keys(DIESEL_BRANDS), "hyundai"),
-    lpg_brand: load("lpg_brand", Object.keys(LPG_BRANDS), "sk"),
+    gas_brand: load("gas_brand", Object.keys(GAS_BRANDS), "all"),
+    diesel_brand: load("diesel_brand", Object.keys(DIESEL_BRANDS), "all"),
+    lpg_brand: load("lpg_brand", Object.keys(LPG_BRANDS), "all"),
     sort_mode: load("sort_mode", ["price","dist"], "price"),
-    chart_range: load("chart_range", ["year","half","month","week"], "month")
+    chart_range: load("chart_range", ["year","half","month","week"], "month"),
+    dataMode: "snapshot",          // "snapshot"(내장) | "live"(오피넷 실시간)
+    fetchedAt: null,               // 실시간 조회 시각(ms)
+    official: null,                // 공시 평균 {sido:{B027,D047,K015}, sigunName, sigun:{...}, all:{...}}
+    liveCounts: null,              // {gas, diesel, lpg}
+    keyParam: load(STORE_KEY_PARAM, ["certkey","code"], "certkey"),
+    lastDiag: ""                   // 마지막 오류 진단 한 줄 (키 *** 마스킹됨)
   };
 
   /* ---------------- distance (haversine, km) ---------------- */
@@ -448,7 +565,11 @@ svg.chart text{font-family:inherit}
     return 2*R*Math.asin(Math.sqrt(a));
   }
   function distKm(s){
-    if(s.lat===null || s.lat===undefined || s.lng===null || s.lng===undefined) return null;
+    if(s.lat===null || s.lat===undefined || s.lng===null || s.lng===undefined){
+      // 좌표가 없을 때만 오피넷 aroundAll 응답의 DISTANCE(m, 조회 기준점 기준)로 대신한다
+      if(s.distM!==null && s.distM!==undefined && isFinite(s.distM)) return s.distM/1000;
+      return null;
+    }
     return geoKm(s);
   }
   function distLabel(s){
@@ -458,16 +579,16 @@ svg.chart text{font-family:inherit}
 
   /* ---------------- filter / sort ---------------- */
   function gasVisible(){
-    if(state.gas_brand==="hyundai" || state.gas_brand==="all") return GAS.slice();
-    return [];
+    if(state.gas_brand==="all") return GAS.slice();
+    return GAS.filter(function(s){ return s.bk===state.gas_brand; });
   }
   function dieselVisible(){
     if(state.diesel_brand==="all") return DIESEL.slice();
     return DIESEL.filter(function(s){ return s.bk===state.diesel_brand; });
   }
   function lpgVisible(){
-    if(state.lpg_brand==="sk" || state.lpg_brand==="all") return LPG.slice();
-    return [];
+    if(state.lpg_brand==="all") return LPG.slice();
+    return LPG.filter(function(s){ return s.bk===state.lpg_brand; });
   }
   function dieselAvg(list){
     if(!list.length) return null;
@@ -492,10 +613,40 @@ svg.chart text{font-family:inherit}
   }
 
   /* ---------------- notice ---------------- */
+  function officialLine(off){
+    if(!off) return "";
+    const f = function(v){ return fmt(Math.round(v)); };
+    const out = [];
+    if(off.sido && off.sido.B027!=null){
+      let s = "경기도 공시 평균 휘발유 " + f(off.sido.B027) + "원";
+      if(off.sido.D047!=null) s += " · 경유 " + f(off.sido.D047) + "원";
+      if(off.sido.K015!=null) s += " · LPG " + f(off.sido.K015) + "원";
+      out.push(s);
+    }
+    if(off.sigun && off.sigun.B027!=null){
+      out.push((off.sigunName || "고양시") + " 휘발유 " + f(off.sigun.B027) + "원");
+    }
+    if(!out.length && off.all && off.all.B027!=null){
+      out.push("전국 평균 휘발유 " + f(off.all.B027) + "원");
+    }
+    return out.join(" · ");
+  }
   function renderNotice(){
     const el = document.getElementById("dataNotice");
-    const missing = state.gas_brand!=="hyundai" || state.lpg_brand!=="sk";
-    if(missing){
+    if(state.dataMode === "live"){
+      const c = state.liveCounts || {};
+      let txt = "오피넷 실시간 · " + (origin.mode==="here" ? "📍 현위치" : "일산역") + " 반경 5km · 휘발유 " + (c.gas||0) + "곳 · 경유 " + (c.diesel||0) + "곳 · LPG " + (c.lpg||0) + "곳";
+      const ol = officialLine(state.official);
+      if(ol) txt += " · " + ol;
+      el.className = "notice";
+      el.textContent = txt;
+      el.hidden = false;
+      return;
+    }
+    const gasOk = state.gas_brand==="all" || state.gas_brand==="hyundai";
+    const lpgOk = state.lpg_brand==="all" || state.lpg_brand==="sk";
+    if(!gasOk || !lpgOk){
+      el.className = "notice";
       el.hidden = false;
       el.textContent = "현재 2026. 12. 27. 오후 1:55 오피넷 조회 기준으로 휘발유는 현대오일뱅크, LPG는 SK 데이터만 담겨 있습니다. 경유는 전체 회사를 담았습니다.";
     }else{
@@ -534,11 +685,14 @@ svg.chart text{font-family:inherit}
     '</div>';
   }
   function renderHero(){
-    const dv = dieselVisible();
+    const gv = gasVisible(), dv = dieselVisible(), lv = lpgVisible();
+    // 실시간 모드에서는 지금 보이는 목록의 평균과 비교한다(내장 모드는 기존 상수 유지)
+    const gasAvg = state.dataMode==="live" ? dieselAvg(gv) : GAS_AVG;
+    const lpgAvg = state.dataMode==="live" ? dieselAvg(lv) : LPG_AVG;
     document.getElementById("hero").innerHTML =
-      heroCol("gas", gasVisible(), GAS_AVG) +
+      heroCol("gas", gv, gasAvg) +
       heroCol("diesel", dv, dieselAvg(dv)) +
-      heroCol("lpg", lpgVisible(), LPG_AVG);
+      heroCol("lpg", lv, lpgAvg);
   }
 
   /* ---------------- rank lists ---------------- */
@@ -547,15 +701,21 @@ svg.chart text{font-family:inherit}
     const diff = s.price-minPrice;
     let prevTxt = "", wkTxt = "";
     if(kind!=="diesel"){
-      prevTxt = (s.prev===null || s.prev===undefined)
-        ? "12/25 기록 없음"
-        : (s.prev===s.price ? "12/25과 같음" : "12/25 "+(s.prev>s.price ? '<span class="down">▼ '+fmt(s.prev-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.prev)+'원</span>'));
+      if(s.prev===null || s.prev===undefined){
+        prevTxt = state.dataMode==="live" ? "" : "12/25 기록 없음";
+      }else{
+        prevTxt = (s.prev===s.price ? "12/25과 같음" : "12/25 "+(s.prev>s.price ? '<span class="down">▼ '+fmt(s.prev-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.prev)+'원</span>'));
+      }
       if(s.week===null || s.week===undefined) wkTxt = "";
       else if(s.week===s.price) wkTxt = "12/18과 같음";
       else wkTxt = "12/18 "+(s.week>s.price ? '<span class="down">▼ '+fmt(s.week-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.week)+'원</span>');
     }
     const dl = distLabel(s);
     const distTxt = dl + ((dl!=="—" && diff>0) ? " · +"+fmt(diff)+"원" : "");
+    // 주소는 aroundAll 응답에 없다 — 내장 스냅샷과 매칭되면 주소·구역을, 아니면 브랜드명+거리를 보여 준다
+    const addrTxt = s.addr
+      ? ((s.area ? esc(s.area)+" · " : "") + esc(s.addr))
+      : (esc(s.brand) + " · " + (dl==="—" ? (s.area ? esc(s.area) : "거리 정보 없음") : dl + " 거리"));
     return '<li class="rank'+(low?" low":"")+'">' +
       '<span class="no">'+(idx+1)+'</span>' +
       '<div class="main">' +
@@ -564,7 +724,7 @@ svg.chart text{font-family:inherit}
           '<span class="chip">'+esc(s.brand)+'</span>' +
           (low ? '<span class="badge-low">최저가</span>' : '') +
         '</div>' +
-        '<div class="addr">'+(s.area ? esc(s.area)+' · ' : '')+esc(s.addr)+'</div>' +
+        '<div class="addr">'+addrTxt+'</div>' +
       '</div>' +
       '<div class="side">' +
         '<div class="price">'+fmt(s.price)+'<small>원</small></div>' +
@@ -581,6 +741,10 @@ svg.chart text{font-family:inherit}
   function renderList(ulId, list, kind, brandKey){
     const ul = document.getElementById(ulId);
     if(!list.length){
+      if(state.dataMode==="live"){
+        ul.innerHTML = '<li class="empty">선택하신 회사의 주유소가 반경 5km 안에 없어요.<br><button type="button" data-reset="'+brandKey+'" data-value="all">전체 회사 보기</button></li>';
+        return;
+      }
       const cfg = emptyInfo(kind);
       ul.innerHTML = '<li class="empty">선택하신 회사의 실측 데이터는 아직 담겨 있지 않아요.<br><button type="button" data-reset="'+brandKey+'" data-value="'+cfg.opt+'">'+cfg.label+' 데이터 보기</button></li>';
       return;
@@ -589,12 +753,30 @@ svg.chart text{font-family:inherit}
     const minPrice = Math.min.apply(null, list.map(function(s){return s.price;}));
     ul.innerHTML = sorted.map(function(s,i){ return rankRow(s,i,minPrice,kind); }).join("");
   }
+  function summaryText(list){
+    if(!list.length) return "0곳";
+    const avg = fmt(Math.round(dieselAvg(list)));
+    return (list.length>10 ? "상위 10곳 · 전체 " : "") + list.length + "곳 · 평균 " + avg + "원 · 오피넷 실시간";
+  }
   function renderDieselSummary(){
     const el = document.getElementById("dieselSummary");
     if(!el) return;
     const vis = dieselVisible();
+    if(state.dataMode==="live"){ el.textContent = summaryText(vis); return; }
     if(!vis.length){ el.textContent = ""; return; }
     el.textContent = "상위 "+Math.min(10,vis.length)+"곳 · 전체 "+vis.length+"곳 · 평균 "+fmt(Math.round(dieselAvg(vis)))+"원 · 12/27 첫 수집";
+  }
+  function renderSummaries(){
+    const gs = document.getElementById("gasSummary");
+    const ls = document.getElementById("lpgSummary");
+    if(!gs || !ls) return;
+    if(state.dataMode==="live"){
+      gs.textContent = summaryText(gasVisible());
+      ls.textContent = summaryText(lpgVisible());
+    }else{
+      gs.textContent = SNAP.GAS_SUM;
+      ls.textContent = SNAP.LPG_SUM;
+    }
   }
   function renderRanks(){
     renderList("gasRanks", gasVisible(), "gas", "gas_brand");
@@ -746,22 +928,611 @@ svg.chart text{font-family:inherit}
       '<p class="chart-note">'+statsNote(RECS, cfg.dashKey, domain, cfg.dashName)+'</p>' +
     '</div>';
   }
+  function latestSolid(key){
+    for(let i=RECS.length-1;i>=0;i--){ const v=RECS[i][key]; if(v!==null && v!==undefined) return f1(v); }
+    return null;
+  }
   function renderCharts(){
     const domain = rangeDomain(state.chart_range);
     const note = document.getElementById("rangeNote");
     note.hidden = !(state.chart_range==="half" || state.chart_range==="year");
-    const gasCfg = {title:"휘발유 추이", latest:"1,770.6원/L", solidKey:"gasS", dashKey:"gasD", dashName:"고양시 평균(오피넷)", cls:"gold", lgCls:"lg-gold"};
-    const dieselCfg = {title:"경유 추이", latest:"1,759.3원/L", solidKey:"dieselS", dashKey:"dieselD", dashName:"고양시 평균(오피넷)", cls:"diesel", lgCls:"lg-diesel"};
-    const lpgCfg = {title:"LPG 추이", latest:"1,144.1원/L", solidKey:"lpgS", dashKey:"lpgD", dashName:"경기도 평균(오피넷)", cls:"teal", lgCls:"lg-teal"};
+    const gl = latestSolid("gasS"), dl = latestSolid("dieselS"), ll = latestSolid("lpgS");
+    const gasCfg = {title:"휘발유 추이", latest:(gl ? gl+"원/L" : "—"), solidKey:"gasS", dashKey:"gasD", dashName:"고양시 평균(오피넷)", cls:"gold", lgCls:"lg-gold"};
+    const dieselCfg = {title:"경유 추이", latest:(dl ? dl+"원/L" : "—"), solidKey:"dieselS", dashKey:"dieselD", dashName:"고양시 평균(오피넷)", cls:"diesel", lgCls:"lg-diesel"};
+    const lpgCfg = {title:"LPG 추이", latest:(ll ? ll+"원/L" : "—"), solidKey:"lpgS", dashKey:"lpgD", dashName:"경기도 평균(오피넷)", cls:"teal", lgCls:"lg-teal"};
     document.getElementById("charts").innerHTML = chartCard(gasCfg, domain) + chartCard(dieselCfg, domain) + chartCard(lpgCfg, domain);
     document.querySelectorAll(".range-seg button").forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-range")===state.chart_range ? "true" : "false");
     });
   }
 
+  /* =====================================================================
+     v1.1.0 — 오피넷 무료 OpenAPI 직접 연동 (실시간 새로고침)
+     ===================================================================== */
+
+  /* ---------------- KATEC(TM128) ↔ WGS84 ---------------- */
+  // Bessel 1841 · TM 원점(위도 38°, 경도 128°, k=0.9999, false E 400000, false N 600000)
+  // + Bessel↔WGS84 7-parameter Helmert (proj4 KATEC 정의와 동일: dx -115.80, dy 474.99, dz 674.11, rx 1.16″, ry -2.31″, rz -1.63″, s 6.43ppm)
+  const KATEC = (function(){
+    const WGS_A = 6378137, WGS_F = 1/298.257223563;
+    const BES_A = 6377397.155, BES_F = 1/299.1528128;
+    const LAT0 = 38*Math.PI/180, LON0 = 128*Math.PI/180, K0 = 0.9999, FE = 400000, FN = 600000;
+    const ASEC = Math.PI/(180*3600);
+    const DX = -115.80, DY = 474.99, DZ = 674.11, RX = 1.16*ASEC, RY = -2.31*ASEC, RZ = -1.63*ASEC, SC = 6.43e-6;
+
+    function e2(a, f){ return f*(2-f); }
+    function geodToEcef(lat, lon, a, f){
+      const e = e2(a, f), sl = Math.sin(lat), cl = Math.cos(lat);
+      const N = a/Math.sqrt(1 - e*sl*sl);
+      return [N*cl*Math.cos(lon), N*cl*Math.sin(lon), N*(1-e)*sl];
+    }
+    function ecefToGeod(X, Y, Z, a, f){
+      const e = e2(a, f), b = a*(1-f), ep = (a*a-b*b)/(b*b);
+      const p = Math.sqrt(X*X+Y*Y);
+      const th = Math.atan2(a*Z, b*p);
+      let lat = Math.atan2(Z + ep*b*Math.pow(Math.sin(th),3), p - e*a*Math.pow(Math.cos(th),3));
+      const lon = Math.atan2(Y, X);
+      for(let i=0;i<6;i++){
+        const sl = Math.sin(lat), N = a/Math.sqrt(1-e*sl*sl);
+        const h = p/Math.cos(lat) - N;
+        lat = Math.atan2(Z, p*(1 - e*N/(N+h)));
+      }
+      return [lat, lon];
+    }
+    function mArc(lat, a, f){
+      const e = e2(a, f), e4 = e*e, e6 = e4*e;
+      return a*((1 - e/4 - 3*e4/64 - 5*e6/256)*lat
+        - (3*e/8 + 3*e4/32 + 45*e6/1024)*Math.sin(2*lat)
+        + (15*e4/256 + 45*e6/1024)*Math.sin(4*lat)
+        - (35*e6/3072)*Math.sin(6*lat));
+    }
+    function tmForward(lat, lon, a, f){
+      const e = e2(a, f), ep = e/(1-e), sl = Math.sin(lat), cl = Math.cos(lat), tl = Math.tan(lat);
+      const N = a/Math.sqrt(1 - e*sl*sl), T = tl*tl, C = ep*cl*cl, A = (lon - LON0)*cl;
+      const M = mArc(lat, a, f) - mArc(LAT0, a, f);
+      const x = FE + K0*N*(A + (1 - T + C)*Math.pow(A,3)/6 + (5 - 18*T + T*T + 72*C - 58*ep)*Math.pow(A,5)/120);
+      const y = FN + K0*(M + N*tl*(A*A/2 + (5 - T + 9*C + 4*C*C)*Math.pow(A,4)/24 + (61 - 58*T + T*T + 600*C - 330*ep)*Math.pow(A,6)/720));
+      return [x, y];
+    }
+    function tmInverse(x, y, a, f){
+      const e = e2(a, f), ep = e/(1-e), e4 = e*e, e6 = e4*e;
+      const M = (y - FN)/K0 + mArc(LAT0, a, f);
+      const mu = M/(a*(1 - e/4 - 3*e4/64 - 5*e6/256));
+      const e1 = (1 - Math.sqrt(1-e))/(1 + Math.sqrt(1-e));
+      const phi1 = mu + (3*e1/2 - 27*Math.pow(e1,3)/32)*Math.sin(2*mu)
+        + (21*e1*e1/16 - 55*Math.pow(e1,4)/32)*Math.sin(4*mu)
+        + (151*Math.pow(e1,3)/96)*Math.sin(6*mu)
+        + (1097*Math.pow(e1,4)/512)*Math.sin(8*mu);
+      const sp = Math.sin(phi1), cp = Math.cos(phi1), tp = Math.tan(phi1);
+      const C1 = ep*cp*cp, T1 = tp*tp;
+      const N1 = a/Math.sqrt(1 - e*sp*sp);
+      const R1 = a*(1-e)/Math.pow(1 - e*sp*sp, 1.5);
+      const D = (x - FE)/(N1*K0);
+      const lat = phi1 - (N1*tp/R1)*(D*D/2 - (5 + 3*T1 + 10*C1 - 4*C1*C1 - 9*ep)*Math.pow(D,4)/24 + (61 + 90*T1 + 298*C1 + 45*T1*T1 - 252*ep - 3*C1*C1)*Math.pow(D,6)/720);
+      const lon = LON0 + (D - (1 + 2*T1 + C1)*Math.pow(D,3)/6 + (5 - 2*C1 + 28*T1 - 3*C1*C1 + 8*ep + 24*T1*T1)*Math.pow(D,5)/120)/cp;
+      return [lat, lon];
+    }
+    // WGS84 경위도 → KATEC (x: 동, y: 북)
+    function wgs84ToKatec(latDeg, lonDeg){
+      const p = geodToEcef(latDeg*Math.PI/180, lonDeg*Math.PI/180, WGS_A, WGS_F);
+      const s = 1 - SC, rx = -RX, ry = -RY, rz = -RZ;
+      const X = -DX + s*(p[0] - rz*p[1] + ry*p[2]);
+      const Y = -DY + s*(rz*p[0] + p[1] - rx*p[2]);
+      const Z = -DZ + s*(-ry*p[0] + rx*p[1] + p[2]);
+      const g = ecefToGeod(X, Y, Z, BES_A, BES_F);
+      const xy = tmForward(g[0], g[1], BES_A, BES_F);
+      return { x: xy[0], y: xy[1] };
+    }
+    // KATEC → WGS84 경위도
+    function katecToWgs84(x, y){
+      const g = tmInverse(x, y, BES_A, BES_F);
+      const p = geodToEcef(g[0], g[1], BES_A, BES_F);
+      const s = 1 + SC, rx = RX, ry = RY, rz = RZ;
+      const X = DX + s*(p[0] - rz*p[1] + ry*p[2]);
+      const Y = DY + s*(rz*p[0] + p[1] - rx*p[2]);
+      const Z = DZ + s*(-ry*p[0] + rx*p[1] + p[2]);
+      const w = ecefToGeod(X, Y, Z, WGS_A, WGS_F);
+      return { lat: w[0]*180/Math.PI, lng: w[1]*180/Math.PI };
+    }
+    return { wgs84ToKatec: wgs84ToKatec, katecToWgs84: katecToWgs84 };
+  })();
+
+  /* ---------------- 기준 시각 문구 ---------------- */
+  function timeStamp(d){
+    const ampm = d.getHours() < 12 ? "오전" : "오후";
+    let h12 = d.getHours() % 12; if(h12 === 0) h12 = 12;
+    const mm = (d.getMinutes() < 10 ? "0" : "") + d.getMinutes();
+    return d.getFullYear() + ". " + (d.getMonth()+1) + ". " + d.getDate() + ". " + ampm + " " + h12 + ":" + mm;
+  }
+  function subLineText(){
+    const here = origin.mode === "here";
+    if(state.dataMode === "live" && state.fetchedAt){
+      return (here ? "📍 현위치 반경 5km" : "일산역 반경 5km") + " · " + timeStamp(new Date(state.fetchedAt)) + " 기준 · 오피넷 실시간";
+    }
+    if(here) return "일산서구·일산동구 · 📍 현위치 기준 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준";
+    return SNAP.SUB;
+  }
+  function footText(){
+    if(state.dataMode === "live" && state.fetchedAt){
+      return "한국석유공사 오피넷(www.opinet.co.kr)에서 " + timeStamp(new Date(state.fetchedAt)) + "에 실시간으로 조회한 가격입니다(기준 위치 반경 5km). 가격은 주유소 사정에 따라 자주 바뀔 수 있고, 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다. 공식 평균판매가격(점선)은 오피넷 공시 기준입니다.";
+    }
+    return SNAP.FOOT;
+  }
+  function updateSubline(){
+    const sl = document.getElementById("subLine");
+    if(sl) sl.textContent = subLineText();
+    const fn = document.getElementById("footNote");
+    if(fn) fn.textContent = footText();
+  }
+
+  /* ---------------- 네이티브 HTTP 브리지 (AndroidGas.httpGetAsync) + fetch 폴백 ---------------- */
+  let nativeReqSeq = 0;
+  const nativePending = {};
+  window.__onNativeHttp = function(requestId, status, body, error){
+    const p = nativePending[requestId];
+    if(!p) return;
+    delete nativePending[requestId];
+    clearTimeout(p.timer);
+    p.resolve({ status: typeof status === "number" ? status : 0, body: body == null ? "" : String(body), error: error == null ? "" : String(error) });
+  };
+  function hasNativeBridge(){
+    return !!(window.AndroidGas && typeof window.AndroidGas.httpGetAsync === "function");
+  }
+  function nativeHttpGet(url, ms){
+    return new Promise(function(resolve){
+      const bridge = window.AndroidGas;
+      if(!bridge || typeof bridge.httpGetAsync !== "function"){ resolve({ status:0, body:"", error:"bridge" }); return; }
+      const id = "n" + (++nativeReqSeq);
+      let done = false;
+      const timer = setTimeout(function(){
+        if(done) return; done = true; delete nativePending[id];
+        resolve({ status:0, body:"", error:"timeout", timeout:true });
+      }, ms || FETCH_MS);
+      nativePending[id] = { timer: timer, resolve: function(r){ if(done) return; done = true; resolve(r); } };
+      try{ bridge.httpGetAsync(id, url); }
+      catch(e){ clearTimeout(timer); delete nativePending[id]; if(!done){ done = true; resolve({ status:0, body:"", error:"bridge" }); } }
+    });
+  }
+  function fetchTextWithTimeout(url, ms){
+    return new Promise(function(resolve, reject){
+      const ctrl = new AbortController();
+      const timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, ms || FETCH_MS);
+      fetch(url, { method:"GET", cache:"no-store", signal: ctrl.signal })
+        .then(function(res){ return res.text().then(function(t){ return { status: res.status, body: t }; }); })
+        .then(function(r){ clearTimeout(timer); resolve(r); })
+        .catch(function(err){ clearTimeout(timer); reject(err); });
+    });
+  }
+  async function httpGetText(url){
+    if(hasNativeBridge()){
+      const r = await nativeHttpGet(url, FETCH_MS);
+      if(r.status > 0) return { status: r.status, body: r.body };
+      if(r.timeout){ const e = new Error("timeout"); e.network = true; e.timeout = true; throw e; }
+      // 브리지가 막혔거나 실패하면 JS fetch로 다시 시도한다
+    }
+    try{
+      return await fetchTextWithTimeout(url, FETCH_MS);
+    }catch(err){
+      const e = new Error("network");
+      e.network = true;
+      e.timeout = !!(err && err.name === "AbortError");
+      throw e;
+    }
+  }
+
+  /* ---------------- 오피넷 OpenAPI 호출·파싱 ---------------- */
+  function maskText(s, key){
+    let out = String(s == null ? "" : s);
+    if(key){
+      out = out.split(key).join("***");
+      try{ out = out.split(encodeURIComponent(key)).join("***"); }catch(e){}
+    }
+    out = out.replace(/(certkey|apikey|servicekey|api_key)(\s*[=:]\s*)[^&\s"'<>]+/gi, "$1$2***");
+    return out;
+  }
+  function xmlText(node, tag){
+    const kids = node.childNodes;
+    for(let i=0;i<kids.length;i++){
+      const k = kids[i];
+      if(k.nodeType === 1 && String(k.nodeName).toUpperCase().replace(/^.*:/, "") === tag) return String(k.textContent || "").trim();
+    }
+    return "";
+  }
+  // JSON(정상) · XML(정상·오류 모두) 응답을 같은 모양으로 파싱한다
+  // → { ok, items, code, message, kind, summary }
+  function parseOpinetText(text){
+    const raw = String(text == null ? "" : text);
+    const trimmed = raw.replace(/^\uFEFF/, "").trim();
+    const out = { ok:false, items:[], code:"", message:"", kind:"", summary: trimmed.replace(/\s+/g, " ").slice(0, 200) };
+    if(!trimmed){ out.message = "빈 응답"; return out; }
+    if(trimmed.charAt(0) === "<"){
+      out.kind = "xml";
+      let doc = null;
+      try{ doc = new DOMParser().parseFromString(trimmed, "application/xml"); }catch(e){ doc = null; }
+      if(!doc || doc.getElementsByTagName("parsererror").length){ out.message = "XML 해석 실패"; return out; }
+      const codes = doc.getElementsByTagName("CODE"), msgs = doc.getElementsByTagName("MESSAGE"), errs = doc.getElementsByTagName("ERROR");
+      if(codes.length) out.code = String(codes[0].textContent || "").trim();
+      if(msgs.length) out.message = String(msgs[0].textContent || "").trim();
+      if(!out.message && errs.length) out.message = String(errs[0].textContent || "").trim();
+      const nodes = doc.getElementsByTagName("OIL");
+      for(let i=0;i<nodes.length;i++){
+        const n = nodes[i];
+        const o = {
+          UNI_ID: xmlText(n, "UNI_ID"), POLL_DIV_CD: xmlText(n, "POLL_DIV_CD") || xmlText(n, "POLL_DIV_CO"),
+          OS_NM: xmlText(n, "OS_NM"), PRICE: xmlText(n, "PRICE"), DISTANCE: xmlText(n, "DISTANCE"),
+          GIS_X_COOR: xmlText(n, "GIS_X_COOR"), GIS_Y_COOR: xmlText(n, "GIS_Y_COOR"),
+          SIDOCD: xmlText(n, "SIDOCD"), SIDONM: xmlText(n, "SIDONM"), SIGUNCD: xmlText(n, "SIGUNCD"),
+          SIGUNNM: xmlText(n, "SIGUNNM"), PRODCD: xmlText(n, "PRODCD"), DIFF: xmlText(n, "DIFF")
+        };
+        if(o.OS_NM || o.PRODCD || o.SIGUNNM || o.SIDONM) out.items.push(o);
+      }
+      out.ok = out.items.length > 0 || (!out.code && !out.message);
+      return out;
+    }
+    out.kind = "json";
+    let data = null;
+    try{ data = JSON.parse(trimmed); }catch(e){ out.message = "JSON 해석 실패"; return out; }
+    const res = (data && (data.RESULT || data.result)) ? (data.RESULT || data.result) : data;
+    const oil = res ? res.OIL : null;
+    if(res && res.CODE && !oil) out.code = String(res.CODE);
+    if(res && res.MESSAGE && !oil) out.message = String(res.MESSAGE);
+    if(Array.isArray(oil)){
+      out.items = oil.filter(function(x){ return x && typeof x === "object"; });
+      out.ok = true;
+    }else if(oil && typeof oil === "object"){
+      if(oil.CODE || oil.MESSAGE || oil.ERROR){
+        if(oil.CODE) out.code = String(oil.CODE);
+        out.message = String(oil.MESSAGE || oil.ERROR || out.message);
+      }else if(oil.OS_NM || oil.PRODCD || oil.SIGUNNM || oil.SIDONM){
+        out.items = [oil]; out.ok = true;
+      }
+    }else if(data && Array.isArray(data.OIL)){
+      out.items = data.OIL; out.ok = true;
+    }
+    if(!out.ok && !out.message && !out.code){
+      out.message = (oil === null || oil === undefined) ? "결과 없음(OIL 없음)" : "알 수 없는 응답";
+    }
+    return out;
+  }
+
+  async function fetchOpinetOnce(path, params, key, keyParam){
+    const qs = ["out=json", keyParam + "=" + encodeURIComponent(key)];
+    Object.keys(params).forEach(function(k){ qs.push(k + "=" + encodeURIComponent(params[k])); });
+    const url = OPINET_HOST + path + "?" + qs.join("&");
+    const r = await httpGetText(url);
+    const body = r.body == null ? "" : String(r.body);
+    let parsed = null;
+    if(r.status >= 200 && r.status < 300){
+      parsed = parseOpinetText(body);
+      if(parsed.ok) return { ok:true, items: parsed.items, status: r.status, path: path };
+    }
+    const err = new Error(parsed && (parsed.message || parsed.code) ? ("응답 오류" + (parsed.code ? " " + parsed.code : "") + (parsed.message ? " · " + parsed.message : "")) : ("HTTP " + r.status));
+    err.httpStatus = r.status;
+    err.authLike = !(r.status >= 500 || r.status === 0);
+    err.summary = (parsed && parsed.summary) ? parsed.summary : body.replace(/\s+/g, " ").trim().slice(0, 200);
+    err.code = parsed ? parsed.code : "";
+    err.serverMessage = parsed ? parsed.message : "";
+    err.path = path;
+    throw err;
+  }
+
+  // certkey(공식 신버전 문서) 우선 → 인증키/파라미터류 실패면 code(구버전 문서)로 1회 폴백
+  async function callOpinet(path, params, key, allowParamFallback){
+    const pref = state.keyParam || "certkey";
+    try{
+      return await fetchOpinetOnce(path, params, key, pref);
+    }catch(e1){
+      if(!allowParamFallback || !e1.authLike) throw e1;
+      const alt = pref === "certkey" ? "code" : "certkey";
+      try{
+        const r = await fetchOpinetOnce(path, params, key, alt);
+        state.keyParam = alt;
+        save(STORE_KEY_PARAM, alt);
+        return r;
+      }catch(e2){
+        throw e2;
+      }
+    }
+  }
+
+  /* ---------------- 응답 → 앱 데이터 ---------------- */
+  function toStation(item, kind){
+    const price = parseInt(String(item.PRICE == null ? "" : item.PRICE).replace(/[^0-9]/g, ""), 10);
+    if(!isFinite(price) || price <= 0) return null;
+    const name = String(item.OS_NM || "").trim();
+    if(!name) return null;
+    const bi = brandOf(item.POLL_DIV_CD || item.POLL_DIV_CO);
+    const gx = parseFloat(item.GIS_X_COOR), gy = parseFloat(item.GIS_Y_COOR);
+    let lat = null, lng = null;
+    if(isFinite(gx) && isFinite(gy) && gx > 0 && gy > 0){
+      const w = KATEC.katecToWgs84(gx, gy);
+      if(isFinite(w.lat) && isFinite(w.lng) && w.lat > 32 && w.lat < 40 && w.lng > 123 && w.lng < 133){ lat = w.lat; lng = w.lng; }
+    }
+    const dm = parseFloat(item.DISTANCE);
+    const ref = SNAP_MATCH[kind] ? SNAP_MATCH[kind][name] : null;
+    const s = { uniId: String(item.UNI_ID || ""), name: name, brand: bi.brand, bk: bi.bk, price: price,
+      lat: lat, lng: lng, distM: (isFinite(dm) ? dm : null), area: "", addr: "" };
+    if(ref){
+      s.area = ref.area || ""; s.addr = ref.addr || "";
+      if(kind !== "diesel"){ s.prev = (ref.prev === undefined ? null : ref.prev); s.week = (ref.week === undefined ? null : ref.week); }
+    }
+    return s;
+  }
+  function pickProd(items){
+    // 같은 제품(PRODCD)이 여러 행(예: 고양시 일산서구·일산동구)이면 평균을 낸다
+    const acc = {};
+    (items || []).forEach(function(it){
+      const p = String(it.PRODCD || "").trim().toUpperCase();
+      const v = parseFloat(String(it.PRICE == null ? "" : it.PRICE));
+      if(p && isFinite(v)){
+        if(!acc[p]) acc[p] = { sum: 0, n: 0 };
+        acc[p].sum += v; acc[p].n += 1;
+      }
+    });
+    const o = {};
+    Object.keys(acc).forEach(function(p){ o[p] = acc[p].sum / acc[p].n; });
+    return Object.keys(o).length ? o : null;
+  }
+  function buildOfficial(sidoItems, sigunItems, allItems){
+    const off = { sido:null, sigunName:"", sigun:null, all:null };
+    const sidoSel = (sidoItems || []).filter(function(it){ return String(it.SIDOCD || "02") === "02" || String(it.SIDONM || "").indexOf("경기") >= 0; });
+    off.sido = pickProd(sidoSel.length ? sidoSel : sidoItems);
+    const goyang = (sigunItems || []).filter(function(it){ const n = String(it.SIGUNNM || ""); return n.indexOf("고양") >= 0 || n.indexOf("일산") >= 0; });
+    if(goyang.length){
+      const names = [];
+      goyang.forEach(function(it){ const n = String(it.SIGUNNM || "").trim(); if(n && names.indexOf(n) < 0) names.push(n); });
+      off.sigunName = names.some(function(n){ return n.indexOf("고양") >= 0; }) ? "고양시" : names[0].replace(/^경기\s*/, "");
+      off.sigun = pickProd(goyang);
+    }
+    off.all = pickProd(allItems);
+    return (off.sido || off.sigun || off.all) ? off : null;
+  }
+
+  /* ---------------- 실시간 데이터 적용·캐시 ---------------- */
+  function dayKey(d){ return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate(); }
+  function applyLiveChart(fetchedAt, gasAvg, dieselAvgV, lpgAvgV){
+    const d = new Date(fetchedAt);
+    const dk = dayKey(d);
+    let rec = null;
+    for(let i=0;i<RECS.length;i++){ if(dayKey(RECS[i].date) === dk){ rec = RECS[i]; break; } }
+    if(!rec){
+      rec = { date: new Date(d.getFullYear(), d.getMonth(), d.getDate()), gasS:null, gasD:null, dieselS:null, dieselD:null, lpgS:null, lpgD:null };
+      RECS.push(rec);
+      RECS.sort(function(a,b){ return a.date - b.date; });
+    }
+    if(gasAvg !== null) rec.gasS = Math.round(gasAvg*100)/100;
+    if(dieselAvgV !== null) rec.dieselS = Math.round(dieselAvgV*100)/100;
+    if(lpgAvgV !== null) rec.lpgS = Math.round(lpgAvgV*100)/100;
+    const nd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    if(nd.getTime() > DATA_END.getTime()) DATA_END = nd;
+  }
+  function saveCache(payload){
+    try{ localStorage.setItem(STORE_KEY_CACHE, JSON.stringify(payload)); }catch(e){}
+  }
+  function loadCache(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY_CACHE);
+      if(!raw) return null;
+      const p = JSON.parse(raw);
+      if(!p || !p.fetchedAt || !Array.isArray(p.gas) || !Array.isArray(p.diesel) || !Array.isArray(p.lpg)) return null;
+      return p;
+    }catch(e){ return null; }
+  }
+  function applyOriginPressed(){
+    const btns = document.querySelectorAll("[data-origin]");
+    Array.prototype.forEach.call(btns, function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-origin")===origin.mode ? "true" : "false"); });
+  }
+  function applyLiveData(payload, fromCache){
+    state.dataMode = "live";
+    state.fetchedAt = payload.fetchedAt;
+    state.official = payload.official || null;
+    GAS = payload.gas.map(normStation);
+    DIESEL = payload.diesel.map(normStation);
+    LPG = payload.lpg.map(normStation);
+    state.liveCounts = { gas: GAS.length, diesel: DIESEL.length, lpg: LPG.length };
+    applyLiveChart(payload.fetchedAt, dieselAvg(GAS), dieselAvg(DIESEL), dieselAvg(LPG));
+    if(payload.originMode === "here" && isFinite(payload.originLat) && isFinite(payload.originLng)){
+      origin.mode = "here"; origin.lat = payload.originLat; origin.lng = payload.originLng;
+    }else{
+      origin.mode = "ilsan"; origin.lat = ILSAN.lat; origin.lng = ILSAN.lng;
+    }
+    applyOriginPressed();
+    if(!fromCache) saveCache(payload);
+    renderAll();
+  }
+  function restoreSnapshot(){
+    state.dataMode = "snapshot";
+    state.fetchedAt = null;
+    state.official = null;
+    state.liveCounts = null;
+    GAS = SNAP.GAS.map(function(s){ return Object.assign({}, s); });
+    DIESEL = SNAP.DIESEL.map(function(s){ return Object.assign({}, s); });
+    LPG = SNAP.LPG.map(function(s){ return Object.assign({}, s); });
+    GAS_AVG = SNAP.GAS_AVG;
+    LPG_AVG = SNAP.LPG_AVG;
+    RECS = SNAP.RECS.map(function(r){ return Object.assign({}, r); });
+    DATA_END = new Date(SNAP.DATA_END.getTime());
+    renderAll();
+  }
+
+  /* ---------------- API 키 저장·설정 모달·토스트 ---------------- */
+  const settingsOverlay = document.getElementById("settingsOverlay");
+  const apiKeyInput = document.getElementById("apiKeyInput");
+  let toastTimer = null;
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hide");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.add("hide"); }, 2800);
+  }
+  function getApiKey(){
+    try{ const v = localStorage.getItem(STORE_KEY_API); return v ? String(v).trim() : ""; }catch(e){ return ""; }
+  }
+  function setApiKey(v){
+    try{ if(v) localStorage.setItem(STORE_KEY_API, v); else localStorage.removeItem(STORE_KEY_API); }catch(e){}
+  }
+  function maskKeyTail(k){
+    if(!k) return "";
+    if(k.length <= 4) return "****";
+    return "····" + k.slice(-4);
+  }
+  function updateKeyStatus(){
+    const el = document.getElementById("keyStatus");
+    const key = getApiKey();
+    if(key){
+      let t = "저장된 API 키 사용 중 (" + maskKeyTail(key) + ")";
+      if(state.dataMode === "live" && state.fetchedAt) t += " · " + timeStamp(new Date(state.fetchedAt)) + " 실시간 조회";
+      el.textContent = t;
+      el.className = "key-status live";
+    }else{
+      let t = "내장 스냅샷 사용 중 (12/27 13:55)";
+      if(state.dataMode === "live") t += " · 저장했던 실시간 가격";
+      el.textContent = t;
+      el.className = "key-status";
+    }
+  }
+  function showApiDiag(){
+    const d = document.getElementById("apiDiag");
+    if(state.lastDiag){ d.textContent = "⚠️ " + state.lastDiag; d.hidden = false; }
+    else{ d.textContent = ""; d.hidden = true; }
+  }
+  function openSettings(){
+    apiKeyInput.value = getApiKey();
+    updateKeyStatus();
+    showApiDiag();
+    settingsOverlay.hidden = false;
+  }
+  function closeSettings(){
+    settingsOverlay.hidden = true;
+    try{ apiKeyInput.blur(); }catch(e){}
+  }
+  async function saveKeyAndRefresh(){
+    const v = apiKeyInput.value.trim().replace(/\s+/g, "");
+    if(!v){ toast("오피넷 인증키를 입력해 주세요"); return; }
+    setApiKey(v);
+    updateKeyStatus();
+    closeSettings();
+    await refreshLive();
+  }
+  function deleteKeyAndRestore(){
+    setApiKey("");
+    try{ localStorage.removeItem(STORE_KEY_CACHE); }catch(e){}
+    state.lastDiag = "";
+    hideApiError();
+    restoreSnapshot();
+    updateKeyStatus();
+    closeSettings();
+    toast("API 키를 삭제하고 내장 데이터로 돌아왔어요");
+  }
+
+  /* ---------------- 오류 진단(한 줄, 키 *** 마스킹) ---------------- */
+  function errorDiag(err, key){
+    let diag = "";
+    if(err && err.network){
+      diag = err.timeout ? "네트워크 시간 초과 (12초)" : "네트워크 연결 실패";
+    }else{
+      const parts = [];
+      if(err && err.httpStatus) parts.push("HTTP " + err.httpStatus);
+      if(err && err.code) parts.push("코드 " + err.code);
+      if(err && err.serverMessage) parts.push(err.serverMessage);
+      else if(err && err.message) parts.push(err.message);
+      if(!parts.length) parts.push("요청 실패");
+      diag = parts.join(" · ");
+      // 코드/메시지가 없으면 원본 응답 앞부분을 요약으로 붙인다 (메시지가 있으면 중복을 줄인다)
+      if(err && err.summary && !err.code && !err.serverMessage) diag += " · 응답: " + err.summary;
+    }
+    diag = maskText(diag, key);
+    if(diag.length > 240) diag = diag.slice(0, 240) + "…";
+    return diag + " · 키 " + (key ? "***" : "(없음)");
+  }
+  function hideApiError(){
+    const b = document.getElementById("apiBanner");
+    b.hidden = true; b.textContent = ""; b.className = "notice err";
+    const d = document.getElementById("apiDiag");
+    d.hidden = true; d.textContent = "";
+  }
+  function showApiWarn(msg){
+    const b = document.getElementById("apiBanner");
+    b.className = "notice";
+    b.textContent = "ℹ️ " + msg;
+    b.hidden = false;
+  }
+  function showApiError(err, key){
+    state.lastDiag = errorDiag(err, key);
+    showApiDiag();
+    const b = document.getElementById("apiBanner");
+    b.className = "notice err";
+    b.textContent = "⚠️ 오피넷 실시간 조회 실패 — " + state.lastDiag + ". " + (state.dataMode === "live" ? "마지막 실시간 가격을 그대로 보여 주고 있어요." : "내장 스냅샷을 그대로 보여 주고 있어요.");
+    b.hidden = false;
+  }
+
+  /* ---------------- 실시간 새로고침 ---------------- */
+  let refreshing = false;
+  function settle(p){ return p.then(function(v){ return { ok:true, v:v }; }, function(e){ return { ok:false, e:e }; }); }
+  async function refreshLive(){
+    const key = getApiKey();
+    if(!key){
+      toast("오피넷 API 키를 먼저 입력해 주세요");
+      openSettings();
+      return;
+    }
+    if(refreshing) return;
+    refreshing = true;
+    const btn = document.getElementById("btnRefresh");
+    const oldLabel = btn.textContent;
+    btn.disabled = true; btn.textContent = "⏳ 불러오는 중";
+    state.lastDiag = "";
+    hideApiError();
+    const fetchOrigin = { mode: origin.mode, lat: origin.lat, lng: origin.lng };
+    const kx = KATEC.wgs84ToKatec(fetchOrigin.lat, fetchOrigin.lng);
+    const px = kx.x.toFixed(1), py = kx.y.toFixed(1);
+    const at = Date.now();
+    try{
+      const gasRes = await callOpinet("aroundAll.do", { x: px, y: py, radius: String(RADIUS_M), sort: "1", prodcd: "B027" }, key, true);
+      const rest = await Promise.all([
+        settle(callOpinet("aroundAll.do", { x: px, y: py, radius: String(RADIUS_M), sort: "1", prodcd: "D047" }, key, false)),
+        settle(callOpinet("aroundAll.do", { x: px, y: py, radius: String(RADIUS_M), sort: "1", prodcd: "K015" }, key, false)),
+        settle(callOpinet("avgSidoPrice.do", { sido: "02" }, key, false)),
+        settle(callOpinet("avgSigunPrice.do", { sido: "02" }, key, false)),
+        settle(callOpinet("avgAllPrice.do", {}, key, false))
+      ]);
+      const dieselRes = rest[0], lpgRes = rest[1];
+      if(!dieselRes.ok) throw dieselRes.e;
+      if(!lpgRes.ok) throw lpgRes.e;
+      const gas = gasRes.items.map(function(it){ return toStation(it, "gas"); }).filter(Boolean);
+      const diesel = dieselRes.v.items.map(function(it){ return toStation(it, "diesel"); }).filter(Boolean);
+      const lpg = lpgRes.v.items.map(function(it){ return toStation(it, "lpg"); }).filter(Boolean);
+      const official = buildOfficial(rest[2].ok ? rest[2].v.items : null, rest[3].ok ? rest[3].v.items : null, rest[4].ok ? rest[4].v.items : null);
+      const payload = { v: 1, fetchedAt: at, originMode: fetchOrigin.mode, originLat: fetchOrigin.lat, originLng: fetchOrigin.lng, gas: gas, diesel: diesel, lpg: lpg, official: official };
+      applyLiveData(payload, false);
+      const missing = [];
+      if(!rest[2].ok) missing.push("경기도 평균");
+      if(!rest[3].ok) missing.push("시군구 평균");
+      if(!rest[4].ok) missing.push("전국 평균");
+      if(missing.length) showApiWarn("실시간 가격은 불러왔어요. 다만 " + missing.join("·") + "은 불러오지 못했어요.");
+      toast("오피넷 실시간 가격을 불러왔어요");
+      updateKeyStatus();
+    }catch(err){
+      showApiError(err, key);
+      updateKeyStatus();
+      toast(state.dataMode === "live" ? "불러오지 못해 마지막 가격을 유지해요" : "불러오지 못해 내장 데이터를 유지해요");
+    }finally{
+      refreshing = false;
+      btn.disabled = false; btn.textContent = oldLabel;
+    }
+  }
+
+  document.getElementById("btnApiKey").addEventListener("click", openSettings);
+  document.getElementById("btnRefresh").addEventListener("click", function(){ refreshLive(); });
+  document.getElementById("settingsClose").addEventListener("click", closeSettings);
+  document.getElementById("settingsSave").addEventListener("click", saveKeyAndRefresh);
+  document.getElementById("settingsDelete").addEventListener("click", deleteKeyAndRestore);
+  settingsOverlay.addEventListener("click", function(e){ if(e.target === settingsOverlay) closeSettings(); });
+  apiKeyInput.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); saveKeyAndRefresh(); } });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !settingsOverlay.hidden) closeSettings(); });
+
   /* ---------------- origin (일산역 / 현위치) ---------------- */
-  const SUB_ILSAN = "일산서구·일산동구 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준";
-  const SUB_HERE = "일산서구·일산동구 · 📍 현위치 기준 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준";
   const originBtns = Array.prototype.slice.call(document.querySelectorAll("[data-origin]"));
   const geoNote = document.getElementById("geoNote");
   let geoPending = false;
@@ -773,7 +1544,6 @@ svg.chart text{font-family:inherit}
     originBtns.forEach(function(b){
       b.setAttribute("aria-pressed", b.getAttribute("data-origin")===origin.mode ? "true" : "false");
     });
-    document.getElementById("subLine").textContent = origin.mode==="here" ? SUB_HERE : SUB_ILSAN;
     renderAll();
   }
   function showGeoNote(msg){ geoNote.textContent = msg; geoNote.hidden = false; }
@@ -825,9 +1595,11 @@ svg.chart text{font-family:inherit}
 
   /* ---------------- render all & wiring ---------------- */
   function renderAll(){
+    updateSubline();
     renderNotice();
     renderHero();
     renderRanks();
+    renderSummaries();
     renderCharts();
   }
 
@@ -889,6 +1661,27 @@ svg.chart text{font-family:inherit}
   document.getElementById("toTop").addEventListener("click", function(){
     window.scrollTo({top:0, behavior:"smooth"});
   });
+
+  /* 마지막 실시간 조회 결과가 저장돼 있으면 그것으로 시작한다 */
+  (function initFromCache(){
+    const cached = loadCache();
+    if(!cached) return;
+    try{ applyLiveData(cached, true); }catch(e){}
+  })();
+
+  /* 테스트·진단용 읽기 훅 */
+  window.__gasApp = {
+    state: state,
+    origin: origin,
+    katec: KATEC,
+    maskText: maskText,
+    parseOpinetText: parseOpinetText,
+    timeStamp: timeStamp,
+    refresh: refreshLive,
+    openSettings: openSettings,
+    closeSettings: closeSettings,
+    snapshot: function(){ return { GAS: SNAP.GAS, DIESEL: SNAP.DIESEL, LPG: SNAP.LPG }; }
+  };
 
   renderAll();
 })();

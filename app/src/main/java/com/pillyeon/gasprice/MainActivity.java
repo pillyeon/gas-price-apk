@@ -17,6 +17,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -25,10 +26,20 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 /**
  * 일산 기름값 — 독립 실행 앱.
  * assets/index.html(2026-12-27 오피넷 직접 조회 데이터 내장)을 WebView로 띄우고,
  * 📍 현위치 버튼의 위치 요청은 안드로이드 런타임 권한을 받아 네이티브 GPS로 처리한다.
+ * 🔄 새로고침(오피넷 무료 OpenAPI 실시간 조회)은 네이티브 HTTPS 브리지
+ * AndroidGas.httpGetAsync(requestId, url)로 보낸다 — 오피넷 API 주소만 허용한다.
  * 네이버지도 [N] 버튼 같은 https: 링크는 기본 브라우저에서 연다.
  */
 public class MainActivity extends Activity {
@@ -37,6 +48,19 @@ public class MainActivity extends Activity {
     private static final int PAGE_BG = Color.parseColor("#F6F4EE");
     private static final int REQ_LOCATION = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
+
+    /** 네이티브 HTTP 브리지가 허용하는 주소 — 오피넷 OpenAPI만 (리다이렉트 포함). */
+    private static final String ALLOWED_API_PREFIX = "https://www.opinet.co.kr/api/";
+    /** 리다이렉트 최대 횟수 (같은 오피넷 API 주소 안에서만). */
+    private static final int MAX_REDIRECTS = 3;
+    /** 응답 본문 최대 크기(안전 상한). */
+    private static final int MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+    private static boolean isAllowedApiUrl(String url) {
+        if (url == null) return false;
+        if (url.indexOf('\n') >= 0 || url.indexOf('\r') >= 0) return false;
+        return url.startsWith(ALLOWED_API_PREFIX);
+    }
 
     private WebView webView;
 
@@ -120,6 +144,9 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(false);
         s.setTextZoom(100);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+        // v1.1.0 — 오피넷 실시간 새로고침용 네이티브 HTTP 브리지 (index.html → AndroidGas.httpGetAsync)
+        webView.addJavascriptInterface(new GasBridge(), "AndroidGas");
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -300,10 +327,144 @@ public class MainActivity extends Activity {
             filePathCallback = null;
         }
         if (webView != null) {
+            try {
+                webView.removeJavascriptInterface("AndroidGas");
+            } catch (Throwable ignored) {
+            }
             webView.loadUrl("about:blank");
             webView.destroy();
             webView = null;
         }
         super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 오피넷 OpenAPI 전용 네이티브 HTTP 브리지 (v1.1.0)
+    //   JS:  AndroidGas.httpGetAsync(requestId, url)
+    //   →   window.__onNativeHttp(requestId, status, body, error)
+    //   허용 주소는 ALLOWED_API_PREFIX(https://www.opinet.co.kr/api/) 뿐이다. 리다이렉트도 같다.
+    // ---------------------------------------------------------------------------------------------
+
+    public class GasBridge {
+
+        @JavascriptInterface
+        public void httpGetAsync(final String requestId, final String url) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    doNativeGet(requestId, url);
+                }
+            }, "gas-http").start();
+        }
+    }
+
+    private void doNativeGet(String requestId, String url) {
+        int status = 0;
+        String respBody = "";
+        String error = "";
+        HttpURLConnection conn = null;
+        try {
+            if (requestId == null || !isAllowedApiUrl(url)) {
+                error = "blocked";
+            } else {
+                URL current = new URL(url);
+                for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+                    // 리다이렉트도 허용한 오피넷 API 주소 안일 때만 따라간다
+                    if (!isAllowedApiUrl(current.toString())) {
+                        error = "blocked_redirect";
+                        status = 0;
+                        break;
+                    }
+                    conn = (HttpURLConnection) current.openConnection();
+                    conn.setConnectTimeout(8000);
+                    conn.setReadTimeout(12000);
+                    conn.setRequestMethod("GET");
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setRequestProperty("Accept", "application/json, application/xml, text/xml, text/plain, */*;q=0.8");
+                    conn.setRequestProperty("Accept-Charset", "UTF-8");
+                    conn.setRequestProperty("User-Agent",
+                            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+                    int code = conn.getResponseCode();
+                    String location = (code >= 300 && code < 400) ? conn.getHeaderField("Location") : null;
+                    if (location != null && code != 304 && hop < MAX_REDIRECTS) {
+                        URL next = new URL(current, location);
+                        conn.disconnect();
+                        conn = null;
+                        current = next;
+                        continue;
+                    }
+                    status = code;
+                    InputStream in = null;
+                    try {
+                        in = (code >= 200 && code < 400) ? conn.getInputStream() : conn.getErrorStream();
+                        respBody = readUtf8(in);
+                    } finally {
+                        if (in != null) {
+                            try {
+                                in.close();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            error = t.getClass().getSimpleName() + ": " + String.valueOf(t.getMessage());
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.disconnect();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        deliverNativeHttp(requestId, status, respBody, error);
+    }
+
+    /** 오피넷 응답은 UTF-8(JSON·XML)이다 — UTF-8로 읽는다. */
+    private static String readUtf8(InputStream in) throws java.io.IOException {
+        if (in == null) return "";
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            if (bos.size() + n > MAX_BODY_BYTES) {
+                bos.write(buf, 0, Math.max(0, MAX_BODY_BYTES - bos.size()));
+                break;
+            }
+            bos.write(buf, 0, n);
+        }
+        return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+    }
+
+    private void deliverNativeHttp(final String requestId, final int status, final String body, final String error) {
+        if (requestId == null) return;
+        final String js;
+        try {
+            // JSONObject.quote 결과는 JS 문자열 리터럴로 그대로 쓸 수 있다.
+            // 구형 WebView에서 줄바꿈으로 해석될 수 있는 U+2028/U+2029만 추가로 막는다.
+            String quotedBody = JSONObject.quote(body == null ? "" : body)
+                    .replace(String.valueOf((char) 0x2028), "\\u2028")
+                    .replace(String.valueOf((char) 0x2029), "\\u2029");
+            js = "window.__onNativeHttp && window.__onNativeHttp("
+                    + JSONObject.quote(requestId) + ","
+                    + status + ","
+                    + quotedBody + ","
+                    + JSONObject.quote(error == null ? "" : error) + ")";
+        } catch (Throwable t) {
+            return;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    try {
+                        webView.evaluateJavascript(js, null);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        });
     }
 }
