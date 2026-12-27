@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f6f4ee">
+<title>일산역 인근 기름값</title>
+<style>
+:root{
+  --bg:#f6f4ee;
+  --card:#ffffff;
+  --line:#e7e3d9;
+  --line-soft:#efece4;
+  --ink:#1e2124;
+  --muted:#5f6469;
+  --muted-2:#6b7076;
+  --gold:#b68416;
+  --gold-deep:#8a6410;
+  --gold-bright:#e8a81c;
+  --gold-badge:#f5b82e;
+  --diesel:#b45309;
+  --diesel-deep:#8f4512;
+  --diesel-bright:#f3a15d;
+  --diesel-badge:#f5b26b;
+  --teal:#1f8f7a;
+  --teal-deep:#0f766e;
+  --teal-bright:#2bb89a;
+  --teal-badge:#2bc4a8;
+  --down:#2563eb;
+  --up:#dc2626;
+  --naver:#027a37;
+  --hero:#1e2124;
+  --down-dark:#7fb2ff;
+  --up-dark:#ff8f8f;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  font-size:14px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,p,ul{margin:0}
+ul{padding:0;list-style:none}
+[hidden]{display:none !important}
+a{color:inherit}
+button,select{font-family:inherit}
+:focus-visible{outline:3px solid var(--gold-deep);outline-offset:2px}
+.app{max-width:780px;margin:0 auto;padding:12px 14px calc(80px + env(safe-area-inset-bottom))}
+@media (min-width:720px){.app{padding:20px 16px calc(80px + env(safe-area-inset-bottom))}}
+
+/* ---------- header ---------- */
+.top{display:block}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.22}
+.top .sub{margin-top:2px;font-size:11px;color:var(--muted);font-weight:500;line-height:1.35;word-break:keep-all}
+.refresh{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;box-shadow:0 1px 2px rgba(30,33,36,.05);transition:background .12s,transform .12s}
+.refresh:hover{background:#fbf9f4}
+.refresh:active{transform:translateY(1px);background:#f1eee6}
+
+/* ---------- filters (3-column horizontal, compact) ---------- */
+.filters{margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 6px;align-items:end}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0}
+.field label{font-size:11px;font-weight:700;color:var(--ink);line-height:1.3;white-space:nowrap}
+select{
+  -webkit-appearance:none;appearance:none;width:100%;height:38px;padding:0 22px 0 8px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e2124' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 6px center/11px;
+  border:1px solid var(--line);border-radius:10px;
+  font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;
+  box-shadow:0 1px 2px rgba(30,33,36,.04);
+  text-overflow:ellipsis;
+}
+@media (max-width:374px){select{font-size:12.5px;padding:0 20px 0 7px}}
+@media (min-width:560px){select{height:40px;font-size:14px;padding:0 28px 0 10px;background-position:right 9px center;background-size:13px}}
+.sortrow{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seg{display:inline-flex;padding:2px;background:#fff;border:1px solid var(--line);border-radius:999px;box-shadow:0 1px 2px rgba(30,33,36,.04)}
+.seg button{min-height:32px;min-width:52px;padding:0 11px;border:0;border-radius:999px;background:transparent;font-size:12px;font-weight:700;color:#4b5055;cursor:pointer;white-space:nowrap;transition:background .12s,color .12s}
+.seg button[aria-pressed="true"]{background:var(--gold-deep);color:#fff}
+.seg button:not([aria-pressed="true"]):active{background:#f1eee6}
+.seg button:disabled{opacity:.65;cursor:default}
+
+/* ---------- notice ---------- */
+.notice{margin-top:8px;padding:7px 10px;border-radius:10px;background:#fbf3df;border:1px solid #efe0b8;color:#6b5310;font-size:11.5px;line-height:1.45}
+
+/* ---------- hero (horizontal 3-KPI grid) ---------- */
+.hero{margin-top:8px;background:var(--hero);color:#fff;border-radius:14px;padding:10px 4px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}
+.hero-col{min-width:0;padding:0 8px}
+.hero-col + .hero-col{border-left:1px solid rgba(255,255,255,.12)}
+.hero-head{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+@media (min-width:720px){.hero-head{flex-direction:row;align-items:baseline;justify-content:space-between;gap:1px 4px;flex-wrap:wrap}}
+.hero-kicker{font-size:10px;color:#a9aeb4;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.hero-avg{font-size:9.5px;color:#a9aeb4;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-price{margin-top:1px;font-size:clamp(19px,5.1vw,24px);font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero-price small{font-size:9.5px;font-weight:700;margin-left:1px;letter-spacing:0}
+.gold{color:var(--gold-bright)}
+.teal{color:var(--teal-bright)}
+.dieselc{color:var(--diesel-bright)}
+.hero-station{margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 3px}
+.hero-station .name{font-size:12px;font-weight:800;color:#fff;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.nbadge{position:relative;display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:4px;background:var(--naver);color:#fff;font-size:10.5px;font-weight:800;line-height:1;text-decoration:none;flex:0 0 auto}
+.nbadge::after{content:"";position:absolute;inset:-12px}
+.chip{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap}
+.hero .chip{border:1px solid rgba(255,255,255,.28);color:#e6e8eb}
+.hero-meta{margin-top:1px;font-size:10px;color:#a9aeb4;line-height:1.35;word-break:keep-all}
+.hero-meta.hm-row{display:flex;flex-wrap:wrap;gap:0 4px}
+.hero-meta b{color:#e6e8eb;font-weight:700}
+.hero-msg{margin-top:3px;font-size:10px;color:#c9cdd2;line-height:1.4;word-break:keep-all}
+
+/* ---------- sections ---------- */
+.section{margin-top:14px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:2px 10px;flex-wrap:wrap}
+.sec-title{font-size:16px;font-weight:800;letter-spacing:-.01em;line-height:1.25}
+.sec-sum{font-size:11px;color:var(--muted);line-height:1.4;word-break:keep-all}
+.range-seg button{min-height:30px;min-width:40px;padding:0 9px;font-size:11.5px}
+.explain{margin-top:4px;font-size:11px;color:var(--muted);line-height:1.5}
+.range-note{margin-top:5px;display:block;padding:5px 8px;border-radius:8px;background:#fbf3df;border:1px solid #efe0b8;color:#6b5310;font-size:11px;line-height:1.4}
+.charts{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:719px){.charts{grid-template-columns:1fr}}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px;min-width:0}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:2px 8px;flex-wrap:wrap}
+.chart-head h3{font-size:13.5px;font-weight:800}
+.chart-val{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.chart-val small{font-weight:600;color:var(--muted);font-size:10.5px}
+.chart-val.gold{color:var(--gold-deep)}
+.chart-val.diesel{color:var(--diesel-deep)}
+.chart-val.teal{color:var(--teal-deep)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:2px;font-size:10.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center}
+.legend i{display:inline-block;width:14px;height:0;border-top:2px solid currentColor;margin-right:3px}
+.legend .dash i{border-top-style:dashed}
+.legend .lg-gold{color:var(--gold-deep)}
+.legend .lg-diesel{color:var(--diesel-deep)}
+.legend .lg-teal{color:var(--teal-deep)}
+svg.chart{display:block;width:100%;height:auto;margin-top:2px;overflow:visible}
+svg.chart text{font-family:inherit}
+.chart-note{margin-top:4px;font-size:10.5px;color:var(--muted);line-height:1.45}
+.down{color:var(--down);font-weight:700}
+.up{color:var(--up);font-weight:700}
+
+/* ---------- rank list (compact horizontal rows) ---------- */
+.ranks{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rank{display:grid;grid-template-columns:15px minmax(0,1fr) auto;gap:0 8px;padding:8px 10px;border-top:1px solid var(--line-soft);align-items:start}
+.rank:first-child{border-top:0}
+.rank .no{font-size:11px;font-weight:700;color:var(--muted-2);padding-top:2px;font-variant-numeric:tabular-nums}
+.rank .main{min-width:0}
+.rank .name-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px}
+.rank .name{font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.rank .chip{border:1px solid #e2ded4;color:#5c6166;background:#faf8f2}
+.rank .addr{margin-top:1px;font-size:10.5px;color:var(--muted);line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.rank .side{text-align:right;white-space:nowrap}
+.rank .price{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.rank .price small{font-size:10px;font-weight:700;margin-left:1px}
+.rank .sub{margin-top:1px;font-size:10px;color:var(--muted);line-height:1.3;font-variant-numeric:tabular-nums}
+.rank .wk{color:var(--down);font-weight:700}
+.rank .wk .up{color:var(--up)}
+.rank .sub:empty{display:none}
+.badge-low{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:999px;font-size:9.5px;font-weight:800;color:#1e2124;background:var(--gold-badge);white-space:nowrap}
+.rank.low{background:var(--hero);color:#fff;border-top-color:rgba(255,255,255,.09)}
+.rank.low .no{color:var(--gold-bright)}
+.rank.low .addr{color:#a9aeb4}
+.rank.low .chip{border:1px solid rgba(255,255,255,.28);color:#e6e8eb;background:transparent}
+.rank.low .price{color:var(--gold-bright)}
+.rank.low .sub{color:#a9aeb4}
+.rank.low .wk{color:var(--down-dark)}
+.rank.low .wk .up{color:var(--up-dark)}
+.rank.low .down{color:var(--down-dark)}
+.rank.low .up{color:var(--up-dark)}
+.lpg .rank.low .no{color:var(--teal-bright)}
+.lpg .badge-low{background:var(--teal-badge)}
+.lpg .rank.low .price{color:var(--teal-bright)}
+.diesel .rank.low .no{color:var(--diesel-bright)}
+.diesel .badge-low{background:var(--diesel-badge)}
+.diesel .rank.low .price{color:var(--diesel-bright)}
+.empty{padding:16px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+.empty button{margin-top:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer}
+.empty button:active{background:#f1eee6}
+
+/* ---------- footer ---------- */
+.foot{margin-top:14px;font-size:10.5px;color:var(--muted);line-height:1.5}
+
+/* ---------- to top ---------- */
+.totop{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:40px;padding:0 13px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;color:var(--ink);box-shadow:0 4px 14px rgba(30,33,36,.12);cursor:pointer;transition:transform .12s,background .12s}
+.totop:active{transform:translateY(1px);background:#f1eee6}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <h1>일산역 인근 기름값</h1>
+      <a class="refresh" href="prompt:일산역 인근 기름값 미니앱 가격을 최신으로 다시 확인해 업데이트해 줘">새로고침</a>
+    </div>
+    <p class="sub" id="subLine">일산서구·일산동구 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준</p>
+  </header>
+
+  <section class="filters" aria-label="회사·정렬 필터">
+    <div class="field">
+      <label for="gasBrand">휘발유</label>
+      <select id="gasBrand">
+        <option value="all">전체 회사</option>
+        <option value="hyundai">현대오일뱅크</option>
+        <option value="sk">SK</option>
+        <option value="altteul">알뜰주유소</option>
+        <option value="gs">GS칼텍스</option>
+        <option value="nh">NH-OIL</option>
+        <option value="soil">S-OIL</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="dieselBrand">경유</label>
+      <select id="dieselBrand">
+        <option value="all">전체 회사</option>
+        <option value="hyundai">현대오일뱅크</option>
+        <option value="sk">SK</option>
+        <option value="altteul">알뜰주유소</option>
+        <option value="gs">GS칼텍스</option>
+        <option value="nh">NH-OIL</option>
+        <option value="soil">S-OIL</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="lpgBrand">LPG</label>
+      <select id="lpgBrand">
+        <option value="all">전체 회사</option>
+        <option value="sk">SK</option>
+        <option value="hyundai">현대오일뱅크</option>
+        <option value="self">자가상표</option>
+        <option value="e1">E1</option>
+      </select>
+    </div>
+    <div class="sortrow">
+      <div class="seg origin-seg" role="group" aria-label="거리 기준 위치">
+        <button type="button" data-origin="ilsan" aria-pressed="true">일산역</button>
+        <button type="button" data-origin="here" aria-pressed="false">📍 현위치</button>
+      </div>
+      <div class="seg" role="group" aria-label="정렬">
+        <button type="button" data-sort="price">가격순</button>
+        <button type="button" data-sort="dist">거리순</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="geoNote" class="notice" hidden></div>
+  <div id="dataNotice" class="notice" hidden></div>
+
+  <section id="hero" class="hero" aria-label="최저가 요약"></section>
+
+  <section class="section" id="chartsSection">
+    <div class="sec-head">
+      <h2 class="sec-title">기름값 추이</h2>
+      <div class="seg range-seg" role="group" aria-label="기간 선택">
+        <button type="button" data-range="year">1년</button>
+        <button type="button" data-range="half">반년</button>
+        <button type="button" data-range="month">한 달</button>
+        <button type="button" data-range="week">1주일</button>
+      </div>
+    </div>
+    <p class="explain">실선은 일산서구·일산동구 전체 회사 평균(기록은 11월 26일부터)이고, 점선은 오피넷 공식 평균판매가격입니다. 휘발유·경유 점선은 고양시 평균, LPG 점선은 경기도 평균이라 일산 평균보다 높게 나옵니다. 경유는 12/24 공시값과 12/27 일산 평균부터 기록을 시작했고, 12/25~26 점선은 오피넷 공시값, 12/27 실선은 오늘 오피넷 조회값이며, 아직 공시 전인 12/27 점선과 12/25~26 실선은 비어 있습니다.</p>
+    <div id="rangeNote" class="range-note" hidden>11/26 이전과 경유 12/24 이전 일별 기록은 수집 시 추가됩니다</div>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section class="section stack-sm" id="gasSection">
+    <div class="sec-head">
+      <h2 class="sec-title">휘발유 순위</h2>
+      <p class="sec-sum">상위 10곳 · 전체 19곳 · 평균 1,764원 · 12/25 07:58(18곳) 평균 1,765원</p>
+    </div>
+    <ul class="ranks" id="gasRanks"></ul>
+  </section>
+
+  <section class="section diesel stack-sm" id="dieselSection">
+    <div class="sec-head">
+      <h2 class="sec-title">경유(디젤) 순위</h2>
+      <p class="sec-sum" id="dieselSummary">상위 10곳 · 전체 19곳 · 평균 1,758원 · 12/27 첫 수집</p>
+    </div>
+    <ul class="ranks" id="dieselRanks"></ul>
+  </section>
+
+  <section class="section lpg stack-sm" id="lpgSection">
+    <div class="sec-head">
+      <h2 class="sec-title">LPG 순위</h2>
+      <p class="sec-sum">9곳 · 평균 1,146원 · 12/25 07:58과 같음</p>
+    </div>
+    <ul class="ranks" id="lpgRanks"></ul>
+  </section>
+
+  <p class="foot">한국석유공사 오피넷(www.opinet.co.kr)에서 2026. 12. 27. 오후 1:55에 직접 조회한 가격입니다. 공식 평균판매가격(점선)은 오피넷 공시 기준일 2026-12-26 기준입니다. 주유소 좌표는 오피넷 지도 좌표를 위경도로 변환한 값이며, 거리는 일산역 또는 현위치에서의 직선거리(하버사인)입니다. 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다.</p>
+</div>
+
+<button type="button" class="totop" id="toTop" aria-label="페이지 맨 위로 이동">↑ 맨 위로</button>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data (2026-12-27 오후 1:55 오피넷 직접 조회) ---------------- */
+  const GAS = [
+    {name:"태림주유소", brand:"HD현대오일뱅크", area:"일산서구 가좌동", addr:"경기 고양시 일산서구 송산로 406", price:1745, prev:1745, week:1755, lat:37.685485, lng:126.723998},
+    {name:"안곡주유소", brand:"HD현대오일뱅크", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 831", price:1750, prev:1750, week:1752, lat:37.681293, lng:126.787987},
+    {name:"(주)원흥 풍동지점", brand:"HD현대오일뱅크", area:"일산동구 풍동", addr:"경기 고양시 일산동구 무궁화로 299", price:1750, prev:null, week:null, lat:37.675364, lng:126.793185},
+    {name:"㈜라인에너지 덕이주유소", brand:"HD현대오일뱅크", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 송산로 591 (덕이동)", price:1750, prev:1750, week:1753, lat:37.693003, lng:126.742119},
+    {name:"(주)디오티디 고양야옹이주유소", brand:"HD현대오일뱅크", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 188 (덕이동)", price:1750, prev:1750, week:1753, lat:37.69477, lng:126.740438},
+    {name:"(주)디오티디 고양용가리주유소", brand:"HD현대오일뱅크", area:"일산동구 식사동", addr:"경기 고양시 일산동구 백마로 590", price:1750, prev:1750, week:1752, lat:37.665877, lng:126.813502},
+    {name:"㈜럭키주유소", brand:"HD현대오일뱅크", area:"일산동구 성석동", addr:"경기 고양시 일산동구 성현로 58", price:1751, prev:1751, week:1753, lat:37.708029, lng:126.792786},
+    {name:"㈜엘아이지휴세코 희망주유소/충전소", brand:"HD현대오일뱅크", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 경의로 910", price:1752, prev:1752, week:1752, lat:37.698505, lng:126.75945},
+    {name:"(주)주연덕이 셀프주유소", brand:"HD현대오일뱅크", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로292번길 13(덕이동)", price:1754, prev:1754, week:1754, lat:37.702709, lng:126.733122},
+    {name:"설문IC셀프주유소", brand:"HD현대오일뱅크", area:"일산동구 설문동", addr:"경기 고양시 일산동구 고봉로 799", price:1758, prev:1758, week:1758, lat:37.726089, lng:126.795901}
+  ];
+  const DIESEL = [
+    {name:"신덕이로주유소", brand:"SK에너지", bk:"sk", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 36 (덕이동)", price:1731, lat:37.689707, lng:126.755492},
+    {name:"㈜보성중산주유소", brand:"SK에너지", bk:"sk", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 834 (중산동)", price:1731, lat:37.680921, lng:126.787644},
+    {name:"안곡주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 중산동", addr:"경기 고양시 일산동구 고양대로 831", price:1731, lat:37.681293, lng:126.787987},
+    {name:"덕양제7주유소", brand:"알뜰주유소", bk:"altteul", area:"일산동구 풍동", addr:"경기 고양시 일산동구 무궁화로 250 (풍동)", price:1731, lat:37.673416, lng:126.788166},
+    {name:"덕이셀프주유소", brand:"S-OIL", bk:"soil", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 94 (덕이동)", price:1731, lat:37.691579, lng:126.749489},
+    {name:"(주)원흥 풍동지점", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 풍동", addr:"경기 고양시 일산동구 무궁화로 299", price:1731, lat:37.675364, lng:126.793185},
+    {name:"㈜라인에너지 덕이주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 송산로 591 (덕이동)", price:1731, lat:37.693003, lng:126.742119},
+    {name:"경일석유(주) 신우주유소", brand:"GS칼텍스", bk:"gs", area:"일산동구 식사동", addr:"경기도 고양시 일산동구 고양대로 952 (식사동)", price:1731, lat:37.676043, lng:126.799966},
+    {name:"(주)디오티디 고양야옹이주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 188 (덕이동)", price:1731, lat:37.69477, lng:126.740438},
+    {name:"일광에너비스 덕이동점 ㈜신흥에너비스", brand:"GS칼텍스", bk:"gs", area:"", addr:"경기 고양시 일산서구 덕이로 299", price:1731, lat:37.702122, lng:126.732214},
+    {name:"(주)디오티디 고양용가리주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 식사동", addr:"경기 고양시 일산동구 백마로 590", price:1731, lat:37.665877, lng:126.813502},
+    {name:"㈜탄현마을주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산서구 탄중로 251", price:1732, lat:37.69391, lng:126.772931},
+    {name:"㈜엘아이지휴세코 희망주유소/충전소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 경의로 910", price:1732, lat:37.698505, lng:126.75945},
+    {name:"㈜아동파크 고봉산주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산동구 고봉로 464", price:1732, lat:37.69959, lng:126.781716},
+    {name:"KH에너지㈜직영 애니골주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산동구 무궁화로 307", price:1732, lat:37.675768, lng:126.793837},
+    {name:"덕양제2주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산서구 경의로 940", price:1732, lat:37.701274, lng:126.760076},
+    {name:"KH에너지㈜직영 애니골2주유소", brand:"SK에너지", bk:"sk", area:"일산동구 풍동", addr:"경기 고양시 일산동구 무궁화로 304 (풍동)", price:1732, lat:37.675186, lng:126.794175},
+    {name:"(주)한미석유 덕이동주유소", brand:"GS칼텍스", bk:"gs", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로 174 (덕이동)", price:1732, lat:37.694049, lng:126.740797},
+    {name:"㈜럭키주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 성석동", addr:"경기 고양시 일산동구 성현로 58", price:1732, lat:37.708029, lng:126.792786},
+    {name:"KH에너지㈜직영 KH기쁨주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산동구 고양대로 1064", price:1732, lat:37.669816, lng:126.809155},
+    {name:"남선석유(주)성현셀프주유소", brand:"S-OIL", bk:"soil", area:"일산동구 성석동", addr:"경기 고양시 일산동구 성현로 78 (성석동)", price:1733, lat:37.706789, lng:126.794824},
+    {name:"호수공원주유소", brand:"SK에너지", bk:"sk", area:"일산동구 장항동", addr:"경기 고양시 일산동구 백마로 108 (장항동)", price:1734, lat:37.647914, lng:126.765338},
+    {name:"(주)해진 구도일주유소 일산지점", brand:"S-OIL", bk:"soil", area:"일산동구 장항동", addr:"경기 고양시 일산동구 백마로 36 (장항동)", price:1734, lat:37.642687, lng:126.760794},
+    {name:"경일석유(주)신신주유소", brand:"GS칼텍스", bk:"gs", area:"", addr:"경기 고양시 일산동구 백마로 32", price:1734, lat:37.642484, lng:126.76042},
+    {name:"태림주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 가좌동", addr:"경기 고양시 일산서구 송산로 406", price:1735, lat:37.685485, lng:126.723998},
+    {name:"구도일주유소 송포", brand:"S-OIL", bk:"soil", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 송산로 494 (덕이동)", price:1737, lat:37.688193, lng:126.732961},
+    {name:"덕양제5주유소", brand:"SK에너지", bk:"sk", area:"일산서구 법곳동", addr:"경기 고양시 일산서구 고양대로 120 (법곳동)", price:1738, lat:37.661035, lng:126.725014},
+    {name:"이산포주유소", brand:"S-OIL", bk:"soil", area:"일산서구 법곳동", addr:"경기도 고양시 일산서구 고양대로 114 (법곳동)", price:1738, lat:37.660407, lng:126.724527},
+    {name:"비전에너지(주)코리아주유소", brand:"SK에너지", bk:"sk", area:"일산동구 설문동", addr:"경기 고양시 일산동구 고봉로 788 (설문동)", price:1738, lat:37.725164, lng:126.794579},
+    {name:"설문IC셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 설문동", addr:"경기 고양시 일산동구 고봉로 799", price:1738, lat:37.726089, lng:126.795901},
+    {name:"삼미상사(주)일산제일주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산동구 고봉로 473", price:1743, lat:37.700357, lng:126.780966},
+    {name:"㈜명주 직영 탄현셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 경의로 829 (덕이동)", price:1744, lat:37.691373, lng:126.759075},
+    {name:"(주)정발산 주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 정발산동", addr:"경기 고양시 일산동구 경의로 468 (정발산동)", price:1744, lat:37.670821, lng:126.786743},
+    {name:"신우에너지(주)", brand:"SK에너지", bk:"sk", area:"일산동구 성석동", addr:"경기 고양시 일산동구 고봉로 470", price:1744, lat:37.70058, lng:126.781537},
+    {name:"장항주유소", brand:"S-OIL", bk:"soil", area:"일산동구 장항동", addr:"경기 고양시 일산동구 장항로 277 (장항동)", price:1744, lat:37.642356, lng:126.769186},
+    {name:"SK에너지(주) 백마주유소", brand:"SK에너지", bk:"sk", area:"일산동구 백석동", addr:"경기 고양시 일산동구 중앙로 990 (백석동)", price:1747, lat:37.639961, lng:126.79257},
+    {name:"(주)명주로데오주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"", addr:"경기 고양시 일산서구 덕이로 78-3", price:1748, lat:37.691129, lng:126.75062},
+    {name:"㈜제이원에너지 신동일산주유소", brand:"SK에너지", bk:"sk", area:"일산동구 사리현동", addr:"경기 고양시 일산동구 성현로 469 (사리현동)", price:1749, lat:37.697819, lng:126.83559},
+    {name:"오일필드㈜ 일산지점", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 사리현동", addr:"경기 고양시 일산동구 성현로 533 (사리현동)", price:1753, lat:37.695542, lng:126.840433},
+    {name:"풍산셀프주유소", brand:"SK에너지", bk:"sk", area:"일산동구 중산동", addr:"경기 고양시 일산동구 중산로 55 (중산동)", price:1754, lat:37.676827, lng:126.782906},
+    {name:"㈜와이에스에너지 백석동지점", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 백석동", addr:"경기 고양시 일산동구 일산로 144 (백석동)", price:1754, lat:37.649827, lng:126.793042},
+    {name:"우리주유소", brand:"알뜰주유소", bk:"altteul", area:"", addr:"경기 고양시 일산동구 성현로 487", price:1759, lat:37.698242, lng:126.836479},
+    {name:"식사주유소", brand:"S-OIL", bk:"soil", area:"일산동구 식사동", addr:"경기 고양시 일산동구 고양대로 1137 (식사동)", price:1767, lat:37.665407, lng:126.815315},
+    {name:"주식회사 케이씨 문봉주유소", brand:"GS칼텍스", bk:"gs", area:"일산동구 문봉동", addr:"경기 고양시 일산동구 문봉길 66 (문봉동)", price:1769, lat:37.705486, lng:126.816601},
+    {name:"HD현대오일뱅크㈜직영 장항IC셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"", addr:"경기 고양시 일산동구 백마로 56", price:1774, lat:37.644194, lng:126.762113},
+    {name:"신우주유소", brand:"S-OIL", bk:"soil", area:"", addr:"경기 고양시 일산동구 성현로 177", price:1774, lat:37.709138, lng:126.805725},
+    {name:"구산주유소", brand:"SK에너지", bk:"sk", area:"", addr:"경기 고양시 일산서구 구산로 120", price:1782, lat:37.69415, lng:126.704607},
+    {name:"송산주유소", brand:"GS칼텍스", bk:"gs", area:"", addr:"경기 고양시 일산서구 송산로 176", price:1782, lat:37.683293, lng:126.699105},
+    {name:"농협하나로유통", brand:"NH-OIL", bk:"nh", area:"일산서구 대화동", addr:"경기 고양시 일산서구 대화로 362 (대화동)", price:1785, lat:37.683182, lng:126.747319},
+    {name:"탄현기린주유소", brand:"GS칼텍스", bk:"gs", area:"", addr:"경기 고양시 일산서구 탄중로 263", price:1789, lat:37.693991, lng:126.774347},
+    {name:"자유로주유소", brand:"SK에너지", bk:"sk", area:"일산서구 법곳동", addr:"경기 고양시 일산서구 이산포길 266 (법곳동)", price:1789, lat:37.668066, lng:126.700615},
+    {name:"씨앤에스유통㈜ 신세계주유소", brand:"S-OIL", bk:"soil", area:"", addr:"경기 고양시 일산동구 호수로 453", price:1795, lat:37.6443, lng:126.77724},
+    {name:"고일주유소", brand:"SK에너지", bk:"sk", area:"일산동구 풍동", addr:"경기 고양시 일산동구 백마로 455 (풍동)", price:1797, lat:37.66138, lng:126.798819},
+    {name:"사우디제 7 주유소", brand:"SK에너지", bk:"sk", area:"일산동구 장항동", addr:"경기 고양시 일산동구 백마로 37 (장항동)", price:1797, lat:37.643389, lng:126.760338},
+    {name:"백신주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산동구 백석동", addr:"경기 고양시 일산동구 장항로 79 (백석동)", price:1797, lat:37.631581, lng:126.786259},
+    {name:"대화주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"", addr:"경기 고양시 일산서구 대화로37번길 58", price:1798, lat:37.666366, lng:126.724351},
+    {name:"씨앤에스에너지(주)구도일주유소 성석", brand:"S-OIL", bk:"soil", area:"일산동구 성석동", addr:"경기 고양시 일산동구 고봉로 618 (성석동)", price:1799, lat:37.711649, lng:126.788461},
+    {name:"HD현대오일뱅크㈜직영 일산가좌셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"", addr:"경기 고양시 일산서구 동서대로 352", price:1799, lat:37.701253, lng:126.719146},
+    {name:"싱글벙글주유소", brand:"SK에너지", bk:"sk", area:"일산동구 백석동", addr:"경기 고양시 일산동구 장항로 122-8 (백석동)", price:1799, lat:37.634678, lng:126.783433},
+    {name:"터치주유소", brand:"S-OIL", bk:"soil", area:"", addr:"경기 고양시 일산서구 송산로 194", price:1799, lat:37.683825, lng:126.700796},
+    {name:"SJ오일(주) 일산주유소", brand:"GS칼텍스", bk:"gs", area:"일산서구 대화동", addr:"경기 고양시 일산서구 고양대로 535 (대화동)", price:1838, lat:37.686575, lng:126.75623},
+    {name:"(주)주연덕이 셀프주유소", brand:"HD현대오일뱅크", bk:"hyundai", area:"일산서구 덕이동", addr:"경기 고양시 일산서구 덕이로292번길 13(덕이동)", price:1899, lat:37.702709, lng:126.733122},
+    {name:"삼일주유소", brand:"SK에너지", bk:"sk", area:"일산동구 식사동", addr:"경기 고양시 일산동구 견달산로 252 (식사동)", price:1939, lat:37.688375, lng:126.820119}
+  ];
+  const LPG = [
+    {name:"신우에너지(주)", brand:"SK에너지", area:"일산동구 성석동", addr:"경기 고양시 일산동구 고봉로 470", price:1105, prev:1105, week:1105, lat:37.70058, lng:126.781537},
+    {name:"일산충전소", brand:"SK에너지", area:"일산동구 식사동", addr:"경기 고양시 일산동구 무궁화로 362(식사동)", price:1105, prev:1105, week:1105, lat:37.677277, lng:126.799514},
+    {name:"SK행복충전 원일에너지충전소", brand:"SK가스", area:"일산동구 문봉동", addr:"경기 고양시 일산동구 문원길 37", price:1110, prev:1110, week:1110, lat:37.710081, lng:126.819329},
+    {name:"SK행복충전 신우에너지 신일산충전소", brand:"SK가스", area:"일산서구 대화동", addr:"경기 고양시 일산서구 경의로 789 (대화동)", price:1115, prev:1115, week:1115, lat:37.688121, lng:126.757529},
+    {name:"일산제일충전소", brand:"SK에너지", area:"일산동구 성석동", addr:"경기 고양시 일산동구 고봉로 479 (성석동)", price:1139, prev:1139, week:1139, lat:37.700995, lng:126.780763},
+    {name:"이산포충전소", brand:"SK에너지", area:"일산서구 법곳동", addr:"경기 고양시 일산서구 법곳길 127", price:1165, prev:1165, week:1165, lat:37.662112, lng:126.723783},
+    {name:"자유로LPG충전소", brand:"SK에너지", area:"일산서구 법곳동", addr:"경기 고양시 일산서구 이산포길 262 (법곳동)", price:1174, prev:1174, week:1174, lat:37.667891, lng:126.701085},
+    {name:"SK행복충전 신우에너지 풍동충전소", brand:"SK가스", area:"일산동구 식사동", addr:"경기 고양시 일산동구 고양대로 1026", price:1202, prev:1202, week:1202, lat:37.672436, lng:126.806646},
+    {name:"SK행복충전 신우에너지 신도시충전소", brand:"SK가스", area:"일산동구 백석동", addr:"경기 고양시 일산동구 경의로 234 (백석동)", price:1202, prev:1202, week:1202, lat:37.651603, lng:126.797925}
+  ];
+  const GAS_AVG = 1764;   // 일산서구·일산동구 HD현대오일뱅크 19곳 평균 (1,764.1원)
+  const LPG_AVG = 1146;   // SK 9곳 평균 (1,146.3원)
+
+  const GAS_BRANDS = {all:"전체 회사", hyundai:"현대오일뱅크", sk:"SK", altteul:"알뜰주유소", gs:"GS칼텍스", nh:"NH-OIL", soil:"S-OIL"};
+  const DIESEL_BRANDS = GAS_BRANDS;
+  const LPG_BRANDS = {all:"전체 회사", sk:"SK", hyundai:"현대오일뱅크", self:"자가상표", e1:"E1"};
+
+  /* 일산역(경의중앙선) 좌표 — 카카오·구글 지도 일치 */
+  const ILSAN = {lat:37.682229, lng:126.769508};
+  const origin = {mode:"ilsan", lat:ILSAN.lat, lng:ILSAN.lng};
+
+  /* ---------------- chart data (11/26 ~ 12/27) ---------------- */
+  // idx 0 = 2026-11-26 ... idx 31 = 2026-12-27
+  // 12/25·12/26 점선(고양시 공시 평균)과 12/27 실선(일산 평균)은 2026-12-27 오피넷에서 확인한 값
+  // 경유 점선(고양시 공시)은 12/24~12/26만, 경유 실선(일산 63곳 평균)은 12/27만 수집됨
+  const DAY = 86400000;
+  const DATA_START = new Date(2026, 10, 26);
+  const DATA_END = new Date(2026, 11, 27);
+  const GAS_SOLID = [1825.3,1825.4,1825.5,1825.6,1825.5,null,1825.5,1825.7,1825.6,null,null,null,1824.5,1824.5,1824.2,1822.7,1821.9,null,null,null,null,1782.0,1779.9,1778.8,1778.1,1776.5,1774.8,1773.2,1771.5,null,null,1770.57];
+  const GAS_DASH  = [1824.36,1824.48,1824.60,1824.78,1824.90,1824.98,1825.10,1825.20,1825.36,1825.58,1825.20,1824.80,1823.60,1822.18,1821.90,1822.40,1821.95,1817.80,1810.60,1797.70,1785.10,1782.00,1779.90,1778.60,1777.90,1775.50,1773.70,1773.20,1772.54,1772.33,1772.13,null];
+  const DIESEL_SOLID = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1759.33];
+  const DIESEL_DASH  = [null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,1761.98,1760.94,1761.19,null];
+  const LPG_SOLID = [null,1146.8,1146.5,1146.4,1146.5,null,1146.4,1147.0,1147.9,null,null,null,null,1144.2,null,null,1144.2,1149.8,1150.0,null,1149.3,1144.8,1144.2,1144.1,1144.1,1144.1,1144.1,1144.1,1144.1,null,null,1144.14];
+  const LPG_DASH  = [1180.72,1180.76,1180.78,1180.75,1180.70,1180.60,1180.45,1180.30,1180.20,1180.15,1180.10,1179.95,1179.84,1179.95,1180.05,1180.15,1180.20,1180.25,1180.15,1180.20,1180.10,1180.05,1180.15,1180.05,1180.20,1180.10,1180.05,1180.00,1180.13,1179.84,1180.12,null];
+  const RECS = GAS_SOLID.map(function(_,i){
+    return {date:new Date(DATA_START.getTime()+i*DAY), gasS:GAS_SOLID[i], gasD:GAS_DASH[i], dieselS:DIESEL_SOLID[i], dieselD:DIESEL_DASH[i], lpgS:LPG_SOLID[i], lpgD:LPG_DASH[i]};
+  });
+
+  /* ---------------- helpers ---------------- */
+  function fmt(n){ return Number(n).toLocaleString("ko-KR"); }
+  function f1(n){ return Number(n).toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1}); }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function md(d){ return (d.getMonth()+1)+"/"+(d.getDate()); }
+  function mdn(d){ return (d.getMonth()+1)+"월 "+d.getDate()+"일"; }
+  function mapHref(name){ return "https://map.naver.com/p/search/"+encodeURIComponent(name); }
+
+  function load(key, allowed, fallback){
+    try{
+      const v = localStorage.getItem(key);
+      if(v!==null && allowed.indexOf(v)!==-1) return v;
+    }catch(e){}
+    return fallback;
+  }
+  function save(key, value){
+    try{ localStorage.setItem(key, value); }catch(e){}
+  }
+
+  const state = {
+    gas_brand: load("gas_brand", Object.keys(GAS_BRANDS), "hyundai"),
+    diesel_brand: load("diesel_brand", Object.keys(DIESEL_BRANDS), "hyundai"),
+    lpg_brand: load("lpg_brand", Object.keys(LPG_BRANDS), "sk"),
+    sort_mode: load("sort_mode", ["price","dist"], "price"),
+    chart_range: load("chart_range", ["year","half","month","week"], "month")
+  };
+
+  /* ---------------- distance (haversine, km) ---------------- */
+  function geoKm(s){
+    const R=6371.0088, rad=Math.PI/180;
+    const dLat=(s.lat-origin.lat)*rad, dLng=(s.lng-origin.lng)*rad;
+    const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(origin.lat*rad)*Math.cos(s.lat*rad)*Math.sin(dLng/2)*Math.sin(dLng/2);
+    return 2*R*Math.asin(Math.sqrt(a));
+  }
+  function distKm(s){
+    if(s.lat===null || s.lat===undefined || s.lng===null || s.lng===undefined) return null;
+    return geoKm(s);
+  }
+  function distLabel(s){
+    const d = distKm(s);
+    return d===null ? "—" : (Math.round(d*10)/10).toFixed(1)+"km";
+  }
+
+  /* ---------------- filter / sort ---------------- */
+  function gasVisible(){
+    if(state.gas_brand==="hyundai" || state.gas_brand==="all") return GAS.slice();
+    return [];
+  }
+  function dieselVisible(){
+    if(state.diesel_brand==="all") return DIESEL.slice();
+    return DIESEL.filter(function(s){ return s.bk===state.diesel_brand; });
+  }
+  function lpgVisible(){
+    if(state.lpg_brand==="sk" || state.lpg_brand==="all") return LPG.slice();
+    return [];
+  }
+  function dieselAvg(list){
+    if(!list.length) return null;
+    let sum=0;
+    for(let i=0;i<list.length;i++) sum+=list[i].price;
+    return sum/list.length;
+  }
+  function sortList(list){
+    const arr = list.slice();
+    arr.sort(function(a,b){
+      if(state.sort_mode==="dist"){
+        const da=distKm(a), db=distKm(b);
+        const va=(da===null?Infinity:da), vb=(db===null?Infinity:db);
+        if(va!==vb) return va-vb;
+        return a.price-b.price;
+      }
+      if(a.price!==b.price) return a.price-b.price;
+      const da=distKm(a), db=distKm(b);
+      return (da===null?Infinity:da)-(db===null?Infinity:db);
+    });
+    return arr;
+  }
+
+  /* ---------------- notice ---------------- */
+  function renderNotice(){
+    const el = document.getElementById("dataNotice");
+    const missing = state.gas_brand!=="hyundai" || state.lpg_brand!=="sk";
+    if(missing){
+      el.hidden = false;
+      el.textContent = "현재 2026. 12. 27. 오후 1:55 오피넷 조회 기준으로 휘발유는 현대오일뱅크, LPG는 SK 데이터만 담겨 있습니다. 경유는 전체 회사를 담았습니다.";
+    }else{
+      el.hidden = true;
+    }
+  }
+
+  /* ---------------- hero ---------------- */
+  function heroCol(kind, list, avg){
+    const sorted = list.slice().sort(function(a,b){
+      if(a.price!==b.price) return a.price-b.price;
+      const da=distKm(a), db=distKm(b);
+      return (da===null?Infinity:da)-(db===null?Infinity:db);
+    });
+    const s = sorted.length ? sorted[0] : null;
+    const cls = kind==="gas" ? "gold" : (kind==="diesel" ? "dieselc" : "teal");
+    const title = kind==="gas" ? "휘발유 최저" : (kind==="diesel" ? "경유 최저" : "LPG 최저");
+    if(!s){
+      return '<div class="hero-col">' +
+        '<div class="hero-head"><span class="hero-kicker">'+esc(title)+'</span></div>' +
+        '<div class="hero-price">—</div>' +
+        '<div class="hero-msg">선택하신 회사의 실측 데이터가 아직 없어요</div>' +
+      '</div>';
+    }
+    const diff = avg - s.price;
+    const saveTxt = diff>0 ? "평균보다 "+fmt(Math.round(diff))+"원 저렴" : (diff<0 ? "평균보다 "+fmt(Math.round(-diff))+"원 비쌈" : "평균과 같음");
+    return '<div class="hero-col">' +
+      '<div class="hero-head"><span class="hero-kicker">'+esc(title)+'</span>' +
+        (avg!==null && avg!==undefined ? '<span class="hero-avg">평균 '+fmt(Math.round(avg))+'원</span>' : '') + '</div>' +
+      '<div class="hero-price '+cls+'">'+fmt(s.price)+'<small>원/L</small></div>' +
+      '<div class="hero-station"><span class="name">'+esc(s.name)+'</span>' +
+        '<a class="nbadge" href="'+mapHref(s.name)+'" target="_blank" rel="noopener" aria-label="네이버지도에서 '+esc(s.name)+' 보기">N</a></div>' +
+      '<div class="hero-meta hm-row"><span>'+esc(s.brand)+'</span><span>'+distLabel(s)+'</span></div>' +
+      (s.area ? '<div class="hero-meta">'+esc(s.area)+'</div>' : '') +
+      '<div class="hero-meta"><b>'+saveTxt+'</b></div>' +
+    '</div>';
+  }
+  function renderHero(){
+    const dv = dieselVisible();
+    document.getElementById("hero").innerHTML =
+      heroCol("gas", gasVisible(), GAS_AVG) +
+      heroCol("diesel", dv, dieselAvg(dv)) +
+      heroCol("lpg", lpgVisible(), LPG_AVG);
+  }
+
+  /* ---------------- rank lists ---------------- */
+  function rankRow(s, idx, minPrice, kind){
+    const low = s.price===minPrice;
+    const diff = s.price-minPrice;
+    let prevTxt = "", wkTxt = "";
+    if(kind!=="diesel"){
+      prevTxt = (s.prev===null || s.prev===undefined)
+        ? "12/25 기록 없음"
+        : (s.prev===s.price ? "12/25과 같음" : "12/25 "+(s.prev>s.price ? '<span class="down">▼ '+fmt(s.prev-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.prev)+'원</span>'));
+      if(s.week===null || s.week===undefined) wkTxt = "";
+      else if(s.week===s.price) wkTxt = "12/18과 같음";
+      else wkTxt = "12/18 "+(s.week>s.price ? '<span class="down">▼ '+fmt(s.week-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.week)+'원</span>');
+    }
+    const dl = distLabel(s);
+    const distTxt = dl + ((dl!=="—" && diff>0) ? " · +"+fmt(diff)+"원" : "");
+    return '<li class="rank'+(low?" low":"")+'">' +
+      '<span class="no">'+(idx+1)+'</span>' +
+      '<div class="main">' +
+        '<div class="name-row"><span class="name">'+esc(s.name)+'</span>' +
+          '<a class="nbadge" href="'+mapHref(s.name)+'" target="_blank" rel="noopener" aria-label="네이버지도에서 '+esc(s.name)+' 보기">N</a>' +
+          '<span class="chip">'+esc(s.brand)+'</span>' +
+          (low ? '<span class="badge-low">최저가</span>' : '') +
+        '</div>' +
+        '<div class="addr">'+(s.area ? esc(s.area)+' · ' : '')+esc(s.addr)+'</div>' +
+      '</div>' +
+      '<div class="side">' +
+        '<div class="price">'+fmt(s.price)+'<small>원</small></div>' +
+        '<div class="sub">'+prevTxt+'</div>' +
+        '<div class="sub wk">'+wkTxt+'</div>' +
+        '<div class="sub dist">'+distTxt+'</div>' +
+      '</div>' +
+    '</li>';
+  }
+  function emptyInfo(kind){
+    if(kind==="lpg") return {opt:"sk", label:"SK"};
+    return {opt:"hyundai", label:"현대오일뱅크"};
+  }
+  function renderList(ulId, list, kind, brandKey){
+    const ul = document.getElementById(ulId);
+    if(!list.length){
+      const cfg = emptyInfo(kind);
+      ul.innerHTML = '<li class="empty">선택하신 회사의 실측 데이터는 아직 담겨 있지 않아요.<br><button type="button" data-reset="'+brandKey+'" data-value="'+cfg.opt+'">'+cfg.label+' 데이터 보기</button></li>';
+      return;
+    }
+    const sorted = sortList(list).slice(0,10);
+    const minPrice = Math.min.apply(null, list.map(function(s){return s.price;}));
+    ul.innerHTML = sorted.map(function(s,i){ return rankRow(s,i,minPrice,kind); }).join("");
+  }
+  function renderDieselSummary(){
+    const el = document.getElementById("dieselSummary");
+    if(!el) return;
+    const vis = dieselVisible();
+    if(!vis.length){ el.textContent = ""; return; }
+    el.textContent = "상위 "+Math.min(10,vis.length)+"곳 · 전체 "+vis.length+"곳 · 평균 "+fmt(Math.round(dieselAvg(vis)))+"원 · 12/27 첫 수집";
+  }
+  function renderRanks(){
+    renderList("gasRanks", gasVisible(), "gas", "gas_brand");
+    renderList("dieselRanks", dieselVisible(), "diesel", "diesel_brand");
+    renderList("lpgRanks", lpgVisible(), "lpg", "lpg_brand");
+    renderDieselSummary();
+  }
+
+  /* ---------------- charts ---------------- */
+  function rangeDomain(range){
+    if(range==="week") return {start:new Date(DATA_END.getTime()-6*DAY), end:DATA_END};
+    if(range==="month") return {start:new Date(DATA_START.getTime()), end:DATA_END};
+    if(range==="half") return {start:new Date(2026,5,24), end:DATA_END};
+    return {start:new Date(2025,11,24), end:DATA_END};
+  }
+  function niceScale(min, max, target){
+    let span = max-min;
+    if(span<1e-6) span = 1;
+    const raw = span/target;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw/mag;
+    let step = norm<=1 ? 1 : norm<=2 ? 2 : norm<=2.5 ? 2.5 : norm<=5 ? 5 : 10;
+    step *= mag;
+    if(step>=1) step = Math.round(step);
+    const lo = Math.floor(min/step)*step;
+    const hi = Math.ceil(max/step)*step;
+    const ticks = [];
+    for(let v=lo; v<=hi+step*1e-6; v+=step) ticks.push(Number(v.toFixed(4)));
+    return {ticks:ticks, lo:lo, hi:hi, step:step};
+  }
+  function tickLabel(v, step){
+    if(step<1 || Math.abs(v-Math.round(v))>1e-6) return f1(v);
+    return fmt(Math.round(v));
+  }
+  function xTicks(domain){
+    const ticks = [];
+    const spanDays = (domain.end-domain.start)/DAY;
+    if(spanDays<=35){
+      const stepD = spanDays<=8 ? 2 : 7;
+      let d = new Date(domain.start.getTime());
+      while(d.getTime() <= domain.end.getTime()){
+        ticks.push(new Date(d.getTime()));
+        d = new Date(d.getTime()+stepD*DAY);
+      }
+      if(ticks.length && ticks[ticks.length-1].getTime() < domain.end.getTime()-DAY*0.5){
+        if(ticks.length>1 && (domain.end.getTime()-ticks[ticks.length-1].getTime()) < stepD*DAY*0.6){
+          ticks[ticks.length-1] = new Date(domain.end.getTime());
+        }else{
+          ticks.push(new Date(domain.end.getTime()));
+        }
+      }else if(ticks.length){
+        ticks[ticks.length-1] = new Date(domain.end.getTime());
+      }
+    }else{
+      const ms = [];
+      let d = new Date(domain.start.getFullYear(), domain.start.getMonth()+1, 1);
+      while(d.getTime() < domain.end.getTime()){
+        ms.push(new Date(d.getTime()));
+        d = new Date(d.getFullYear(), d.getMonth()+1, 1);
+      }
+      const stride = Math.max(1, Math.ceil(ms.length/4));
+      for(let i=0;i<ms.length;i+=stride) ticks.push(ms[i]);
+      ticks.push(new Date(domain.end.getTime()));
+    }
+    return ticks;
+  }
+  function pathFor(recs, key, domain, sx, sy){
+    let d = "";
+    let pen = false;
+    for(let i=0;i<recs.length;i++){
+      const r = recs[i];
+      const v = r[key];
+      const inRange = r.date.getTime()>=domain.start.getTime()-DAY*0.01 && r.date.getTime()<=domain.end.getTime()+DAY*0.01;
+      if(v===null || v===undefined || !inRange){ pen = false; continue; }
+      d += (pen ? "L" : "M") + sx(r.date).toFixed(1) + " " + sy(v).toFixed(1) + " ";
+      pen = true;
+    }
+    return d.trim();
+  }
+  function chartSvg(recs, solidKey, dashKey, domain, label){
+    const W=320, H=132, L=36, R=6, T=6, B=20;
+    const x0=L, x1=W-R, y0=T, y1=H-B;
+    const t0=domain.start.getTime(), t1=domain.end.getTime();
+    const sx = function(d){ return x0 + (d.getTime()-t0)/(t1-t0)*(x1-x0); };
+    let mn=Infinity, mx=-Infinity;
+    recs.forEach(function(r){
+      if(r.date.getTime()<t0-DAY*0.01 || r.date.getTime()>t1+DAY*0.01) return;
+      [r[solidKey], r[dashKey]].forEach(function(v){ if(v!==null && v!==undefined){ if(v<mn) mn=v; if(v>mx) mx=v; } });
+    });
+    if(!isFinite(mn)){ mn=0; mx=1; }
+    const sc = niceScale(mn, mx, 4);
+    const sy = function(v){ return y1 - (v-sc.lo)/(sc.hi-sc.lo)*(y1-y0); };
+    let out = "";
+    sc.ticks.forEach(function(v){
+      const y = sy(v).toFixed(1);
+      out += '<line x1="'+x0+'" y1="'+y+'" x2="'+x1+'" y2="'+y+'" stroke="#e7e3d9" stroke-width="1" stroke-dasharray="2 3"/>';
+      out += '<text x="'+(x0-4)+'" y="'+(Number(y)+3).toFixed(1)+'" text-anchor="end" font-size="9" fill="#6b7076">'+esc(tickLabel(v, sc.step))+'</text>';
+    });
+    out += '<line x1="'+x0+'" y1="'+y1+'" x2="'+x1+'" y2="'+y1+'" stroke="#e7e3d9" stroke-width="1"/>';
+    const xt = xTicks(domain);
+    xt.forEach(function(d, i){
+      const x = sx(d);
+      const anchor = i===0 ? "start" : (i===xt.length-1 ? "end" : "middle");
+      out += '<text x="'+x.toFixed(1)+'" y="'+(y1+13)+'" text-anchor="'+anchor+'" font-size="9" fill="#6b7076">'+md(d)+'</text>';
+    });
+    const dashPath = pathFor(recs, dashKey, domain, sx, sy);
+    const solidPath = pathFor(recs, solidKey, domain, sx, sy);
+    const c = solidKey==="gasS" ? "#b68416" : (solidKey==="dieselS" ? "#b45309" : "#1f8f7a");
+    if(dashPath) out += '<path d="'+dashPath+'" fill="none" stroke="'+c+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" opacity="0.82"/>';
+    if(solidPath) out += '<path d="'+solidPath+'" fill="none" stroke="'+c+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    recs.forEach(function(r, i){
+      if(r.date.getTime()<t0-DAY*0.01 || r.date.getTime()>t1+DAY*0.01) return;
+      [solidKey, dashKey].forEach(function(k){
+        const v = r[k];
+        if(v===null || v===undefined) return;
+        const pv = i>0 ? recs[i-1][k] : null, nv = i<recs.length-1 ? recs[i+1][k] : null;
+        if((pv===null || pv===undefined) && (nv===null || nv===undefined)){
+          const isDash = k===dashKey;
+          out += '<circle cx="'+sx(r.date).toFixed(1)+'" cy="'+sy(v).toFixed(1)+'" r="'+(isDash?2.2:2.6)+'" fill="'+(isDash?'#ffffff':c)+'" stroke="'+c+'" stroke-width="1.6"'+(isDash?' stroke-dasharray="1.5 1.5"':'')+'/>';
+        }
+      });
+    });
+    return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label||"기름값 추이 차트")+'">'+out+'</svg>';
+  }
+  function statsNote(recs, dashKey, domain, label){
+    let pts = recs.filter(function(r){
+      return r[dashKey]!==null && r[dashKey]!==undefined &&
+        r.date.getTime()>=domain.start.getTime()-DAY*0.01 && r.date.getTime()<=domain.end.getTime()+DAY*0.01;
+    });
+    if(!pts.length) return "";
+    const first = pts[0], last = pts[pts.length-1];
+    let mn=Infinity, mx=-Infinity;
+    pts.forEach(function(r){ const v=r[dashKey]; if(v<mn) mn=v; if(v>mx) mx=v; });
+    const diff = last[dashKey]-first[dashKey];
+    let arrow;
+    if(Math.abs(diff)<0.05) arrow = "변동 없음";
+    else if(diff<0) arrow = '<span class="down">▼'+f1(Math.abs(diff))+'원</span>';
+    else arrow = '<span class="up">▲'+f1(Math.abs(diff))+'원</span>';
+    return esc(label)+' '+mdn(first.date)+' '+f1(first[dashKey])+'원 → '+mdn(last.date)+' '+f1(last[dashKey])+'원 ('+arrow+') · 최저 '+f1(mn)+'원 · 최고 '+f1(mx)+'원';
+  }
+  function chartCard(cfg, domain){
+    return '<div class="chart-card">' +
+      '<div class="chart-head"><h3>'+esc(cfg.title)+'</h3><span class="chart-val '+cfg.cls+'">'+esc(cfg.latest)+'<small> 일산 평균</small></span></div>' +
+      '<div class="legend '+cfg.lgCls+'">' +
+        '<span><i></i>일산 평균</span>' +
+        '<span class="dash"><i></i>'+esc(cfg.dashName)+'</span>' +
+      '</div>' +
+      chartSvg(RECS, cfg.solidKey, cfg.dashKey, domain, cfg.title) +
+      '<p class="chart-note">'+statsNote(RECS, cfg.dashKey, domain, cfg.dashName)+'</p>' +
+    '</div>';
+  }
+  function renderCharts(){
+    const domain = rangeDomain(state.chart_range);
+    const note = document.getElementById("rangeNote");
+    note.hidden = !(state.chart_range==="half" || state.chart_range==="year");
+    const gasCfg = {title:"휘발유 추이", latest:"1,770.6원/L", solidKey:"gasS", dashKey:"gasD", dashName:"고양시 평균(오피넷)", cls:"gold", lgCls:"lg-gold"};
+    const dieselCfg = {title:"경유 추이", latest:"1,759.3원/L", solidKey:"dieselS", dashKey:"dieselD", dashName:"고양시 평균(오피넷)", cls:"diesel", lgCls:"lg-diesel"};
+    const lpgCfg = {title:"LPG 추이", latest:"1,144.1원/L", solidKey:"lpgS", dashKey:"lpgD", dashName:"경기도 평균(오피넷)", cls:"teal", lgCls:"lg-teal"};
+    document.getElementById("charts").innerHTML = chartCard(gasCfg, domain) + chartCard(dieselCfg, domain) + chartCard(lpgCfg, domain);
+    document.querySelectorAll(".range-seg button").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-range")===state.chart_range ? "true" : "false");
+    });
+  }
+
+  /* ---------------- origin (일산역 / 현위치) ---------------- */
+  const SUB_ILSAN = "일산서구·일산동구 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준";
+  const SUB_HERE = "일산서구·일산동구 · 📍 현위치 기준 · 오피넷 직접 조회 · 2026. 12. 27. 오후 1:55 기준";
+  const originBtns = Array.prototype.slice.call(document.querySelectorAll("[data-origin]"));
+  const geoNote = document.getElementById("geoNote");
+  let geoPending = false;
+
+  function setOrigin(mode, lat, lng){
+    origin.mode = mode;
+    origin.lat = (lat===undefined || lat===null) ? ILSAN.lat : lat;
+    origin.lng = (lng===undefined || lng===null) ? ILSAN.lng : lng;
+    originBtns.forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-origin")===origin.mode ? "true" : "false");
+    });
+    document.getElementById("subLine").textContent = origin.mode==="here" ? SUB_HERE : SUB_ILSAN;
+    renderAll();
+  }
+  function showGeoNote(msg){ geoNote.textContent = msg; geoNote.hidden = false; }
+  function hideGeoNote(){ geoNote.hidden = true; }
+
+  function goIlsan(){
+    hideGeoNote();
+    setOrigin("ilsan");
+  }
+  function goHere(){
+    if(geoPending) return;
+    if(!navigator.geolocation){
+      showGeoNote("이 기기에서는 위치 기능을 쓸 수 없어 일산역 기준으로 두었어요.");
+      return;
+    }
+    const btn = originBtns.filter(function(b){ return b.getAttribute("data-origin")==="here"; })[0];
+    geoPending = true;
+    hideGeoNote();
+    btn.disabled = true;
+    btn.textContent = "📍 찾는 중…";
+    const done = function(){
+      geoPending = false;
+      btn.disabled = false;
+      btn.textContent = "📍 현위치";
+    };
+    navigator.geolocation.getCurrentPosition(function(pos){
+      const lat = pos && pos.coords ? pos.coords.latitude : null;
+      const lng = pos && pos.coords ? pos.coords.longitude : null;
+      done();
+      if(lat===null || lng===null || !isFinite(lat) || !isFinite(lng)){
+        setOrigin("ilsan");
+        showGeoNote("현위치를 확인할 수 없어 일산역 기준으로 두었어요.");
+        return;
+      }
+      setOrigin("here", lat, lng);
+    }, function(err){
+      done();
+      const denied = err && err.code===1;
+      setOrigin("ilsan");
+      showGeoNote(denied ? "위치 권한이 없어 일산역 기준으로 두었어요." : "현위치를 확인하지 못해 일산역 기준으로 두었어요.");
+    }, {enableHighAccuracy:false, timeout:8000, maximumAge:60000});
+  }
+  originBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      if(b.getAttribute("data-origin")==="here") goHere();
+      else goIlsan();
+    });
+  });
+
+  /* ---------------- render all & wiring ---------------- */
+  function renderAll(){
+    renderNotice();
+    renderHero();
+    renderRanks();
+    renderCharts();
+  }
+
+  const gasSel = document.getElementById("gasBrand");
+  const dieselSel = document.getElementById("dieselBrand");
+  const lpgSel = document.getElementById("lpgBrand");
+  gasSel.value = state.gas_brand;
+  dieselSel.value = state.diesel_brand;
+  lpgSel.value = state.lpg_brand;
+  gasSel.addEventListener("change", function(){
+    state.gas_brand = gasSel.value;
+    save("gas_brand", state.gas_brand);
+    renderAll();
+  });
+  dieselSel.addEventListener("change", function(){
+    state.diesel_brand = dieselSel.value;
+    save("diesel_brand", state.diesel_brand);
+    renderAll();
+  });
+  lpgSel.addEventListener("change", function(){
+    state.lpg_brand = lpgSel.value;
+    save("lpg_brand", state.lpg_brand);
+    renderAll();
+  });
+
+  document.querySelectorAll("[data-sort]").forEach(function(b){
+    b.setAttribute("aria-pressed", b.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
+    b.addEventListener("click", function(){
+      state.sort_mode = b.getAttribute("data-sort");
+      save("sort_mode", state.sort_mode);
+      document.querySelectorAll("[data-sort]").forEach(function(x){
+        x.setAttribute("aria-pressed", x.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
+      });
+      renderRanks();
+    });
+  });
+
+  document.querySelectorAll(".range-seg button").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.chart_range = b.getAttribute("data-range");
+      save("chart_range", state.chart_range);
+      renderCharts();
+    });
+  });
+
+  document.addEventListener("click", function(e){
+    const rb = e.target.closest ? e.target.closest("[data-reset]") : null;
+    if(!rb) return;
+    const key = rb.getAttribute("data-reset");
+    const val = rb.getAttribute("data-value");
+    state[key] = val;
+    save(key, val);
+    if(key==="gas_brand") gasSel.value = val;
+    else if(key==="diesel_brand") dieselSel.value = val;
+    else lpgSel.value = val;
+    renderAll();
+  });
+
+  document.getElementById("toTop").addEventListener("click", function(){
+    window.scrollTo({top:0, behavior:"smooth"});
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
