@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 일산 기름값 — 독립 실행 앱.
- * assets/index.html(v1.2.9 샘플 A 클린 스카이 벤토 UI · 상단 유틸 줄 🗺️ 지도 버튼을 현위치 세그 옆으로 이동 · 기본 가격순 정렬 고정 · 2026-12-27 오피넷 조회 데이터 내장)을 WebView로 띄우고,
+ * assets/index.html(v1.3.0 샘플 A 클린 스카이 벤토 UI · 정유사 가로 칩 줄을 `[⛽ 정유사: 전체 (63) ▾]` 팝업 선택 메뉴 버튼 1개로 교체 · 상단 유틸 줄 🗺️ 지도 버튼을 현위치 세그 옆으로 이동 · 기본 가격순 정렬 고정 · 2026-12-27 오피넷 조회 데이터 내장)을 WebView로 띄우고,
  * 📍 현위치 버튼의 위치 요청은 안드로이드 런타임 권한을 받아 네이티브 GPS로 처리한다.
  * 🔄 새로고침(오피넷 무료 OpenAPI 실시간 조회)은 네이티브 HTTPS 브리지
  * AndroidGas.httpGetAsync(requestId, url)로 보낸다 — 오피넷 API 주소만 허용한다.
