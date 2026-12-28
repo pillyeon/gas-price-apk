@@ -36,7 +36,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 일산 기름값 — 독립 실행 앱.
- * assets/index.html(2026-12-27 오피넷 직접 조회 데이터 내장)을 WebView로 띄우고,
+ * assets/index.html(v1.2.7 샘플 A 클린 스카이 벤토 UI · 2026-12-27 오피넷 조회 데이터 내장)을 WebView로 띄우고,
  * 📍 현위치 버튼의 위치 요청은 안드로이드 런타임 권한을 받아 네이티브 GPS로 처리한다.
  * 🔄 새로고침(오피넷 무료 OpenAPI 실시간 조회)은 네이티브 HTTPS 브리지
  * AndroidGas.httpGetAsync(requestId, url)로 보낸다 — 오피넷 API 주소만 허용한다.
@@ -45,7 +45,7 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
 
     private static final String START_URL = "file:///android_asset/index.html";
-    private static final int PAGE_BG = Color.parseColor("#F6F4EE");
+    private static final int PAGE_BG = Color.parseColor("#F4F7FB");
     private static final int REQ_LOCATION = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
 
