@@ -73,6 +73,10 @@ button,select{font-family:inherit}
   .seg button{min-width:44px;padding:0 8px;font-size:11px}
   .util-btn{padding:0 8px;font-size:11px}
 }
+/* 정렬 세그먼트 — 순위 카드 헤더 우측 고정(가로 스크롤 밖) */
+.sortseg{background:var(--chip-bg);border-color:transparent;flex:0 0 auto}
+.sortseg button{min-width:46px;min-height:28px;padding:0 10px;font-size:11.5px;color:var(--muted)}
+.sortseg button[aria-pressed="true"]{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(15,23,42,.10)}
 
 /* ---------- hidden legacy controls (chips가 대신 조작) ---------- */
 .filters{display:none}
@@ -111,9 +115,9 @@ select{-webkit-appearance:none;appearance:none;width:100%;height:38px;padding:0 
 .stat-diff.muted{color:var(--muted);font-weight:600}
 
 /* ---------- brand / sort chips ---------- */
-.chips{display:flex;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:1px}
+.chips{display:flex;gap:5px;margin-top:10px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:1px}
 .chips::-webkit-scrollbar{display:none}
-.chip-btn{flex:0 0 auto;background:#fff;border:1px solid #E2E8F0;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:#475569;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
+.chip-btn{flex:0 0 auto;background:#fff;border:1px solid #E2E8F0;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;color:#475569;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.3;font-variant-numeric:tabular-nums}
 .chip-btn[aria-pressed="true"]{background:#0F172A;border-color:#0F172A;color:#fff}
 .chip-btn:active{opacity:.85}
 
@@ -121,8 +125,9 @@ select{-webkit-appearance:none;appearance:none;width:100%;height:38px;padding:0 
 .section{margin-top:10px}
 .card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:12px 14px;box-shadow:0 2px 8px rgba(15,23,42,.03)}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:1px}
+.card-head-l{min-width:0}
 .card-title{font-size:14px;font-weight:800;letter-spacing:-.01em}
-.card-count{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.card-count{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .card-subrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:1px}
 .card-sum{flex:1;min-width:0;margin:0;font-size:10.5px;color:var(--muted);line-height:1.4;word-break:keep-all}
 .more-link{flex:0 0 auto;border:0;background:transparent;padding:0;color:var(--accent);font-size:10.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;line-height:1.4}
@@ -141,6 +146,7 @@ select{-webkit-appearance:none;appearance:none;width:100%;height:38px;padding:0 
 .tag-min{flex:0 0 auto;display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:1px 5px;font-size:9.5px;font-weight:800}
 .nbadge{position:relative;display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:4px;background:#E8F8EF;border:1px solid #BFEBD2;color:#029B45;font-size:9px;font-weight:800;line-height:1;text-decoration:none;flex:0 0 auto}
 .rank .st-meta{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .st-meta .dist-hi{color:#0F172A;font-weight:800}
 .rank .right{text-align:right;flex-shrink:0}
 .rank .price{font-size:16.5px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
 .rank .price small{font-size:11px;font-weight:700;margin-left:1px}
@@ -362,12 +368,6 @@ button:disabled{cursor:default}
         <option value="e1">E1</option>
       </select>
     </div>
-    <div class="sortrow">
-      <div class="seg" role="group" aria-label="정렬">
-        <button type="button" data-sort="price">가격순</button>
-        <button type="button" data-sort="dist">거리순</button>
-      </div>
-    </div>
   </section>
 
   <div class="tabs" role="group" aria-label="연료 선택">
@@ -387,8 +387,14 @@ button:disabled{cursor:default}
 
   <section class="section card" id="gasSection">
     <div class="card-head">
-      <h2 class="card-title">최저가 순위 TOP 5</h2>
-      <div class="card-count" id="gasCount">일산서구·일산동구 기준</div>
+      <div class="card-head-l">
+        <h2 class="card-title" id="gasTitle">최저가 순위 TOP 5</h2>
+        <div class="card-count" id="gasCount">일산서구·일산동구 기준</div>
+      </div>
+      <div class="seg sortseg" role="group" aria-label="휘발유 정렬">
+        <button type="button" data-sort="price" aria-pressed="true">가격순</button>
+        <button type="button" data-sort="dist" aria-pressed="false">거리순</button>
+      </div>
     </div>
     <div class="card-subrow">
       <p class="card-sum" id="gasSummary">전체 19곳 · 평균 1,764원 · 12/25(18곳) 1,765원</p>
@@ -399,8 +405,14 @@ button:disabled{cursor:default}
 
   <section class="section card" id="dieselSection" hidden>
     <div class="card-head">
-      <h2 class="card-title">최저가 순위 TOP 5</h2>
-      <div class="card-count" id="dieselCount">일산서구·일산동구 기준</div>
+      <div class="card-head-l">
+        <h2 class="card-title" id="dieselTitle">최저가 순위 TOP 5</h2>
+        <div class="card-count" id="dieselCount">일산서구·일산동구 기준</div>
+      </div>
+      <div class="seg sortseg" role="group" aria-label="경유 정렬">
+        <button type="button" data-sort="price" aria-pressed="true">가격순</button>
+        <button type="button" data-sort="dist" aria-pressed="false">거리순</button>
+      </div>
     </div>
     <div class="card-subrow">
       <p class="card-sum" id="dieselSummary">전체 63곳 · 평균 1,759원 · 12/27 첫 수집</p>
@@ -411,8 +423,14 @@ button:disabled{cursor:default}
 
   <section class="section card" id="lpgSection" hidden>
     <div class="card-head">
-      <h2 class="card-title">최저가 순위 TOP 5</h2>
-      <div class="card-count" id="lpgCount">일산서구·일산동구 기준</div>
+      <div class="card-head-l">
+        <h2 class="card-title" id="lpgTitle">최저가 순위 TOP 5</h2>
+        <div class="card-count" id="lpgCount">일산서구·일산동구 기준</div>
+      </div>
+      <div class="seg sortseg" role="group" aria-label="LPG 정렬">
+        <button type="button" data-sort="price" aria-pressed="true">가격순</button>
+        <button type="button" data-sort="dist" aria-pressed="false">거리순</button>
+      </div>
     </div>
     <div class="card-subrow">
       <p class="card-sum" id="lpgSummary">전체 9곳 · 평균 1,146원 · 12/25과 같음</p>
@@ -445,7 +463,7 @@ button:disabled{cursor:default}
   </button>
 
   <p class="foot" id="footNote">한국석유공사 오피넷(www.opinet.co.kr)에서 2026. 12. 27. 오후 1:55에 직접 조회한 가격입니다. 공식 평균판매가격(점선)은 오피넷 공시 기준일 2026-12-26 기준입니다. 주유소 좌표는 오피넷 지도 좌표를 위경도로 변환한 값이며, 거리는 일산역 또는 현위치에서의 직선거리(하버사인)입니다. 시간대와 할인에 따라 실제 결제 가격은 다를 수 있습니다.</p>
-  <div class="watermark">우리동네 기름값 · v1.2.7</div>
+  <div class="watermark">우리동네 기름값 · v1.2.8</div>
 </div>
 
 
@@ -754,11 +772,16 @@ button:disabled{cursor:default}
     try{ localStorage.setItem(key, value); }catch(e){}
   }
 
+  /* v1.2.8: 정렬 기본값은 항상 가격순. v1.2.7 이하에서 쓰던 "sort_mode" 키에 "dist"가 남아 있을 수 있어
+     새 키(SORT_KEY)로 옮기고 예전 값은 지운다. */
+  const SORT_KEY = "sort_mode.v2";
+  try{ localStorage.removeItem("sort_mode"); }catch(e){}
+
   const state = {
     gas_brand: load("gas_brand", Object.keys(GAS_BRANDS), "all"),
     diesel_brand: load("diesel_brand", Object.keys(DIESEL_BRANDS), "all"),
     lpg_brand: load("lpg_brand", Object.keys(LPG_BRANDS), "all"),
-    sort_mode: load("sort_mode", ["price","dist"], "price"),
+    sort_mode: load(SORT_KEY, ["price","dist"], "price"),
     chart_range: load("chart_range", ["year","half","month","week"], "month"),
     tab: "gas",                    // "gas" | "diesel" | "lpg" | "trend"
     fuel: "gas",                   // 마지막으로 보던 연료 (추이 탭에서도 유지)
@@ -825,6 +848,24 @@ button:disabled{cursor:default}
     });
     return arr;
   }
+  /* 정렬 UI: 카드 제목·고정 세그(가격순|거리순)·기준 문구를 정렬 상태에 맞춘다 */
+  function isDistSort(){ return state.sort_mode === "dist"; }
+  function sortTitle(){ return isDistSort() ? "가까운 순 TOP 5" : "최저가 순위 TOP 5"; }
+  function applySortUI(){
+    document.querySelectorAll("[data-sort]").forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
+    });
+    ["gas","diesel","lpg"].forEach(function(k){
+      const t = document.getElementById(k+"Title");
+      if(t) t.textContent = sortTitle();
+    });
+  }
+  function setSortMode(mode){
+    if(mode!=="price" && mode!=="dist") mode = "price";
+    state.sort_mode = mode;
+    save(SORT_KEY, mode);
+    renderRanks();
+  }
 
   /* ---------------- notice ---------------- */
   function officialLine(off){
@@ -886,17 +927,22 @@ button:disabled{cursor:default}
   function visibleOf(kind){ return kind==="gas" ? gasVisible() : (kind==="diesel" ? dieselVisible() : lpgVisible()); }
   function brandKeyOf(kind){ return kind+"_brand"; }
   function brandsOf(kind){ return kind==="gas" ? GAS_BRANDS : (kind==="diesel" ? DIESEL_BRANDS : LPG_BRANDS); }
-  function statDiffHtml(diff){
+  function statDiffHtml(diff, prefix){
     if(diff===null || diff===undefined || !isFinite(diff)) return "";
-    if(Math.abs(diff) < 0.005) return '<span class="stat-diff">전일과 동일</span>';
+    if(Math.abs(diff) < 0.005) return '<span class="stat-diff muted">'+(prefix ? esc(prefix)+"와 동일" : "전일과 동일")+'</span>';
+    const pre = prefix ? esc(prefix)+" 대비 " : "";
     const mag = Math.abs(diff) < 1 ? Math.abs(diff).toFixed(2) : fmt(Math.round(Math.abs(diff)));
     return diff < 0
-      ? '<span class="stat-diff">▼ '+mag+'원</span>'
-      : '<span class="stat-diff up">▲ '+mag+'원</span>';
+      ? '<span class="stat-diff">'+pre+'▼ '+mag+'원</span>'
+      : '<span class="stat-diff up">'+pre+'▲ '+mag+'원</span>';
   }
-  function prevAvgOf(list){
+  /* 실시간 모드 평균 비교: 오늘 반경 5km 전체 평균과 12/25 스냅샷의 이름 매칭 일부를 섞어 비교하면
+     기준이 달라진다. 같은 주유소(12/25 기록이 있는 곳)만 짝지어 평균 변동을 낸다. */
+  function pairedPrevDelta(list){
     let sum=0, n=0;
-    list.forEach(function(s){ if(s.prev!==null && s.prev!==undefined && isFinite(s.prev)){ sum+=s.prev; n++; } });
+    list.forEach(function(s){
+      if(s.prev!==null && s.prev!==undefined && isFinite(s.prev) && isFinite(s.price)){ sum += (s.price - s.prev); n++; }
+    });
     return n ? sum/n : null;
   }
   /* 내장 스냅샷: 휘발유 19곳 평균 1,764원(12/25 18곳 1,765원), LPG 9곳 평균 1,146원(12/25와 같음) */
@@ -909,7 +955,6 @@ button:disabled{cursor:default}
   }
   function snapshotPrevAvg(kind, sel, list){
     if(!list.length) return null;
-    if(state.dataMode === "live") return prevAvgOf(list);
     if(kind==="gas" && (sel==="all" || sel==="hyundai")) return 1765;
     if(kind==="lpg" && (sel==="all" || sel==="sk")) return LPG_AVG;
     return null;
@@ -974,14 +1019,22 @@ button:disabled{cursor:default}
     }
     const avgLabel = brandLabel+" 평균";
     const avgVal = avg===null ? "—" : fmt(Math.round(avg))+'<small>원</small>';
-    const avgDiff = (avg===null || prevAvg===null) ? "" : statDiffHtml(avg-prevAvg);
+    let avgDiff = "";
+    if(avg!==null){
+      if(state.dataMode === "live"){
+        const pd = pairedPrevDelta(list);
+        if(pd!==null) avgDiff = statDiffHtml(pd, "12/25");
+      }else if(prevAvg!==null){
+        avgDiff = statDiffHtml(avg-prevAvg, "12/25");
+      }
+    }
     document.getElementById("hero").innerHTML =
       heroHtml +
       '<div class="stats-col">' +
         '<div class="stat">' +
           '<div class="stat-label">'+esc(avgLabel)+'</div>' +
           '<div class="stat-val">'+avgVal+'</div>' +
-          (avgDiff || '<div class="stat-diff muted">전일 기록 없음</div>') +
+          (avgDiff || '<div class="stat-diff muted">'+(state.dataMode==="live" ? "12/25 비교 자료 없음" : "전일 기록 없음")+'</div>') +
         '</div>' +
         '<div class="stat">' +
           '<div class="stat-label">'+esc(off.label)+'</div>' +
@@ -992,7 +1045,7 @@ button:disabled{cursor:default}
   }
 
   /* ---------------- rank lists (샘플 A 순위표) ---------------- */
-  function rankRow(s, idx, minPrice, kind, best){
+  function rankRow(s, idx, minPrice, kind, best, top1){
     let prevTxt = "", wkTxt = "";
     if(kind!=="diesel"){
       if(s.prev===null || s.prev===undefined){
@@ -1005,9 +1058,9 @@ button:disabled{cursor:default}
       else wkTxt = "12/18 "+(s.week>s.price ? '<span class="down">▼ '+fmt(s.week-s.price)+'원</span>' : '<span class="up">▲ '+fmt(s.price-s.week)+'원</span>');
     }
     const dl = distLabel(s);
-    const metaParts = [brandShort(s.brand)];
-    if(s.area) metaParts.push(areaShort(s.area));
-    if(dl!=="—") metaParts.push(dl);
+    const metaParts = [esc(brandShort(s.brand))];
+    if(s.area) metaParts.push(esc(areaShort(s.area)));
+    if(dl!=="—") metaParts.push(isDistSort() ? '<span class="dist-hi">'+esc(dl)+'</span>' : esc(dl));
     /* 이전 기록(12/25·12/18)은 지도 정보 패널에 이어서 보여 준다 */
     s._delta = (function(){
       const parts = [];
@@ -1017,13 +1070,13 @@ button:disabled{cursor:default}
     })();
     return '<li class="rank">' +
       '<div class="left">' +
-        '<span class="no'+(best?' top1':'')+'">'+(idx+1)+'</span>' +
+        '<span class="no'+(top1?' top1':'')+'">'+(idx+1)+'</span>' +
         '<div class="info">' +
           '<div class="name-row"><span class="name">'+esc(s.name)+'</span>' +
             (best ? '<span class="tag-min">최저</span>' : '') +
             naverBadge(s) +
           '</div>' +
-          '<div class="st-meta">'+esc(metaParts.join(" · "))+'</div>' +
+          '<div class="st-meta">'+metaParts.join(" · ")+'</div>' +
         '</div>' +
       '</div>' +
       '<div class="right">' +
@@ -1064,7 +1117,9 @@ button:disabled{cursor:default}
     const shown = sorted.slice(0, limit);
     let bestIdx = -1;
     for(let i=0;i<shown.length;i++){ if(shown[i].price===minPrice){ bestIdx=i; break; } }
-    ul.innerHTML = shown.map(function(s,i){ return rankRow(s,i,minPrice,kind,i===bestIdx); }).join("");
+    /* 1위 파란 배지(#E6F2FF/#0E84FF)는 가격순일 때만. 거리순에서는 최저가 행에만 '최저' 태그·파란 금액 */
+    const priceFirst = !isDistSort();
+    ul.innerHTML = shown.map(function(s,i){ return rankRow(s,i,minPrice,kind,i===bestIdx, priceFirst && i===0); }).join("");
     updateMoreBtn(kind, sorted.length);
   }
   function summaryText(list){
@@ -1095,12 +1150,14 @@ button:disabled{cursor:default}
   function renderCounts(){
     const live = state.dataMode==="live";
     const txt = live ? "반경 5km 기준" : (origin.mode==="here" ? "현위치 기준" : (origin.mode==="map" ? "지도 위치 기준" : "일산서구·일산동구 기준"));
+    const full = (isDistSort() ? "거리순 · " : "") + txt;
     ["gas","diesel","lpg"].forEach(function(k){
       const el = document.getElementById(k+"Count");
-      if(el) el.textContent = txt;
+      if(el) el.textContent = full;
     });
   }
   function renderRanks(){
+    applySortUI();
     renderList("gasRanks", gasVisible(), "gas", "gas_brand");
     renderList("dieselRanks", dieselVisible(), "diesel", "diesel_brand");
     renderList("lpgRanks", lpgVisible(), "lpg", "lpg_brand");
@@ -2748,13 +2805,12 @@ button:disabled{cursor:default}
     arr.forEach(function(s){ cnt[s.bk] = (cnt[s.bk]||0)+1; });
     const order = Object.keys(brands).filter(function(k){ return k!=="all"; })
       .sort(function(a,b){ return (cnt[b]||0)-(cnt[a]||0); });
-    let html = "";
+    /* 전체를 맨 앞에 두고, 그 뒤에 회사별 개수순 — 자주 쓰는 전체·HD현대·SK가 한눈에 보이게 */
+    let html = '<button type="button" class="chip-btn" data-chip="all" aria-pressed="'+(cur==="all"?'true':'false')+'">전체 ('+arr.length+')</button>';
     order.forEach(function(bk){
       if(!cnt[bk] && cur!==bk) return;
       html += '<button type="button" class="chip-btn" data-chip="'+esc(bk)+'" aria-pressed="'+(cur===bk?'true':'false')+'">'+esc(brandShort(brands[bk]))+' ('+(cnt[bk]||0)+')</button>';
     });
-    html += '<button type="button" class="chip-btn" data-chip="all" aria-pressed="'+(cur==="all"?'true':'false')+'">전체 ('+arr.length+')</button>';
-    html += '<button type="button" class="chip-btn sort" data-chip="__sort" aria-pressed="false">'+(state.sort_mode==="dist"?"가격순":"가까운순")+'</button>';
     box.innerHTML = html;
   }
   function renderTrendCard(){
@@ -2846,14 +2902,8 @@ button:disabled{cursor:default}
   });
 
   document.querySelectorAll("[data-sort]").forEach(function(b){
-    b.setAttribute("aria-pressed", b.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
     b.addEventListener("click", function(){
-      state.sort_mode = b.getAttribute("data-sort");
-      save("sort_mode", state.sort_mode);
-      document.querySelectorAll("[data-sort]").forEach(function(x){
-        x.setAttribute("aria-pressed", x.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
-      });
-      renderRanks(); renderChips();
+      setSortMode(b.getAttribute("data-sort"));
     });
   });
 
@@ -2894,15 +2944,6 @@ button:disabled{cursor:default}
     const b = e.target.closest ? e.target.closest("button[data-chip]") : null;
     if(!b) return;
     const v = b.getAttribute("data-chip");
-    if(v==="__sort"){
-      state.sort_mode = state.sort_mode==="dist" ? "price" : "dist";
-      save("sort_mode", state.sort_mode);
-      document.querySelectorAll("[data-sort]").forEach(function(x){
-        x.setAttribute("aria-pressed", x.getAttribute("data-sort")===state.sort_mode ? "true" : "false");
-      });
-      renderRanks(); renderChips();
-      return;
-    }
     const kind = activeKind();
     const sel = document.getElementById(kind+"Brand");
     if(!sel) return;
