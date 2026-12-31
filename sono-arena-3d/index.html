@@ -1,0 +1,2595 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>고양 소노 아레나 3D 좌석뷰</title>
+<style>
+/*
+ * Broadcast-grade Three.js WebGL recreation of 고양 소노 아레나 (Goyang Sono Arena)
+ * built from 11 real arena photos: 4,500+ instanced 3D seats with per-seat variation,
+ * 2048x1024 procedural maple court (royal-blue keys, sky-blue FT semicircles, SONO SKYGUNNERS
+ * gold emblem, KCC decals, sponsor decals), golden outer wood + sky-blue SONO table tiers,
+ * glass balustrades, scrolling LED fascia ribbon, sponsor boards, entry gates, corner LED
+ * scoreboards, Taegeukgi + wall banners, 4-sided hanging jumbotron, white arched roof trusses,
+ * blue skylights, LED light banks, player banners, live 3D basketball game and toggleable crowd.
+ */
+:root{
+  --bg:#090D16;
+  --panel:#101622;
+  --panel-2:#172030;
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.15);
+  --text:#F3F7FC;
+  --muted:#95A4BA;
+  --sky:#4FB4F0;
+  --sky-soft:rgba(79,180,240,.18);
+  --gold:#FFC54A;
+  --orange:#FF6D38;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:"Pretendard",-apple-system,BlinkMacSystemFont,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input{font-family:inherit;color:inherit;}
+
+.app{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;}
+.stage{
+  position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 42%, #1C273A 0%, #0E1524 60%, #070B13 100%);
+  touch-action:none;
+}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;}
+canvas#gl:active{cursor:grabbing;}
+canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;}
+
+.webgl-err{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  background:#0E1524;color:#DCE8F9;padding:24px;text-align:center;font-size:13px;line-height:1.6;
+  z-index:20;
+}
+
+.hud-top{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:calc(12px + env(safe-area-inset-top)) 14px 12px;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,9,17,.80) 0%,rgba(6,9,17,.22) 66%,rgba(6,9,17,0) 100%);
+}
+.arena-title{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.65);}
+.arena-sub{margin:4px 0 0;display:flex;gap:6px;flex-wrap:wrap;}
+.badge-chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11px;font-weight:600;color:#E2ECF8;
+  background:rgba(12,17,28,.76);backdrop-filter:blur(8px);
+  border:1px solid var(--line-2);border-radius:999px;padding:2px 8px;
+}
+.badge-chip i{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.badge-chip.home i{background:var(--sky);}
+.badge-chip.away i{background:var(--orange);}
+
+.next-game{
+  pointer-events:auto;flex-shrink:0;text-align:right;line-height:1.25;
+  background:rgba(12,18,30,.78);backdrop-filter:blur(10px);
+  border:1px solid rgba(79,180,240,.45);border-radius:12px;padding:6px 10px;
+}
+.next-game b{display:block;font-family:"Barlow Condensed","Pretendard",sans-serif;font-size:12px;letter-spacing:.05em;color:#8ED2FF;}
+.next-game span{font-size:11px;font-weight:700;color:#EEF5FF;}
+
+.seat-hud{
+  position:absolute;top:calc(68px + env(safe-area-inset-top));left:50%;
+  transform:translateX(-50%);display:none;align-items:center;gap:8px;
+  background:rgba(9,14,24,.86);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,197,74,.58);border-radius:999px;
+  padding:6px 14px;font-size:12px;font-weight:700;white-space:nowrap;
+  box-shadow:0 8px 24px rgba(0,0,0,.45);
+}
+.seat-hud.show{display:flex;}
+.seat-hud em{font-style:normal;color:var(--gold);}
+
+.hud-bottom{
+  position:absolute;left:0;right:0;bottom:0;
+  display:flex;flex-direction:column;gap:7px;
+  padding:12px 12px 11px;pointer-events:none;
+  background:linear-gradient(0deg,rgba(6,9,17,.86) 0%,rgba(6,9,17,0) 100%);
+}
+.hint-chip{
+  align-self:center;font-size:11px;color:#C8D5E8;
+  background:rgba(9,13,22,.68);backdrop-filter:blur(6px);
+  padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);
+  max-width:94%;text-align:center;
+}
+.row-bar{
+  display:none;align-items:center;gap:8px;pointer-events:auto;
+  background:rgba(13,19,32,.90);backdrop-filter:blur(12px);
+  border:1px solid var(--line-2);border-radius:12px;padding:7px 10px;
+}
+.row-bar.show{display:flex;}
+.seat-nav-btn{
+  flex-shrink:0;min-height:34px;min-width:36px;padding:0 8px;border-radius:8px;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.1);
+  font-size:12px;font-weight:800;cursor:pointer;
+}
+.row-bar label{font-size:12px;font-weight:700;white-space:nowrap;min-width:44px;text-align:center;}
+.row-bar input[type=range]{flex:1;min-width:72px;accent-color:var(--gold);height:24px;}
+.stand-btn{
+  flex-shrink:0;min-height:34px;padding:0 9px;border-radius:8px;
+  border:1px solid var(--line-2);background:rgba(255,255,255,.08);
+  font-size:11px;font-weight:700;cursor:pointer;
+}
+.stand-btn.active{background:rgba(255,109,56,.28);border-color:var(--orange);color:#FFD6C7;}
+
+.ctrl-row{
+  display:flex;align-items:center;gap:6px;overflow-x:auto;
+  scrollbar-width:none;pointer-events:auto;padding-bottom:1px;
+}
+.ctrl-row::-webkit-scrollbar{display:none;}
+.pill{
+  flex-shrink:0;min-height:35px;padding:0 11px;border-radius:999px;
+  border:1px solid var(--line-2);background:rgba(14,20,33,.84);
+  backdrop-filter:blur(10px);font-size:12px;font-weight:700;color:#DCE7F5;
+  cursor:pointer;transition:transform .1s,background .15s;white-space:nowrap;
+}
+.pill:active{transform:scale(.95);}
+.pill.active{background:var(--sky);border-color:#97D8FF;color:#051423;}
+.pill.gold.active{background:var(--gold);border-color:#FFE2A0;color:#1D1300;}
+.ctrl-gap{width:4px;flex-shrink:0;}
+
+.panel{
+  background:var(--panel);border-top:1px solid var(--line-2);
+  display:flex;flex-direction:column;min-width:0;max-height:39%;
+  overflow-y:auto;padding:8px 14px calc(12px + env(safe-area-inset-bottom));
+  transition:max-height .22s ease;
+}
+.panel.collapsed{max-height:54px;overflow:hidden;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
+.sheet-toggle{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  width:100%;min-height:24px;margin:0 0 6px;
+  background:none;border:none;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;
+}
+.sheet-toggle i{width:34px;height:4px;border-radius:999px;background:rgba(255,255,255,.24);display:inline-block;}
+
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.zone-wrap{display:flex;align-items:center;gap:10px;min-width:0;}
+.zone-badge{
+  flex-shrink:0;min-width:48px;height:48px;padding:0 8px;border-radius:12px;
+  background:var(--sky-soft);border:1px solid rgba(79,180,240,.5);
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Barlow Condensed","Pretendard",sans-serif;
+  font-size:21px;font-weight:800;color:#9AD7FF;
+}
+.zone-name{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.zone-cat{margin:2px 0 0;font-size:12px;color:var(--muted);}
+.fav-btn{
+  min-width:44px;height:44px;border-radius:11px;border:1px solid var(--line-2);
+  background:var(--panel-2);font-size:18px;cursor:pointer;
+}
+.fav-btn.active{border-color:var(--gold);background:rgba(255,197,74,.16);}
+
+.price-grid{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.price-box{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:9px 11px;}
+.price-box span{display:block;font-size:11px;color:var(--muted);font-weight:600;}
+.price-box strong{display:block;margin-top:2px;font-size:16px;font-weight:800;}
+.price-box small{display:block;font-size:10px;color:#8FA0B8;margin-top:1px;}
+
+.cta-row{margin-top:10px;display:flex;gap:8px;}
+.btn-sit{
+  flex:1;min-height:48px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,#4FB4F0 0%,#146CC4 100%);
+  color:#FFF;font-size:14px;font-weight:800;cursor:pointer;
+}
+.btn-sit.gold{background:linear-gradient(135deg,#FFD15D 0%,#F2A420 100%);color:#1C1200;}
+.btn-cmp{
+  min-height:48px;padding:0 13px;border-radius:12px;border:1px solid var(--line-2);
+  background:var(--panel-2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;
+}
+.btn-cmp.active{border-color:var(--orange);color:#FFD3C2;background:rgba(255,109,56,.18);}
+
+.metrics{margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.metric{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:7px 8px;text-align:center;}
+.metric span{display:block;font-size:10px;color:var(--muted);}
+.metric b{display:block;margin-top:2px;font-size:13px;font-weight:800;}
+
+.tip-box{
+  margin-top:9px;background:rgba(79,180,240,.08);
+  border:1px solid rgba(79,180,240,.24);border-radius:11px;
+  padding:8px 10px;font-size:12px;line-height:1.45;color:#DCE8F6;
+}
+.tip-box b{color:#8ED2FF;}
+
+.cmp-card{
+  margin-top:10px;display:none;background:rgba(255,109,56,.08);
+  border:1px solid rgba(255,109,56,.36);border-radius:12px;padding:10px;
+}
+.cmp-card.show{display:block;}
+.cmp-title{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#FFD3C2;margin-bottom:6px;}
+.cmp-table{width:100%;border-collapse:collapse;font-size:12px;}
+.cmp-table th,.cmp-table td{padding:4px 3px;border-bottom:1px solid rgba(255,255,255,.07);text-align:center;}
+.cmp-table th:first-child,.cmp-table td:first-child{text-align:left;color:var(--muted);font-size:11px;}
+
+.section-label{
+  margin:14px 0 7px;font-size:12px;font-weight:800;color:#C8D6EA;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.section-label span{font-size:11px;color:var(--muted);font-weight:500;}
+.preset-row{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;}
+.preset{
+  min-height:46px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel-2);padding:7px 10px;text-align:left;cursor:pointer;
+}
+.preset.active{border-color:var(--sky);background:var(--sky-soft);}
+.preset b{display:block;font-size:12px;color:#FFF;}
+.preset span{display:block;font-size:10px;color:var(--muted);margin-top:1px;}
+
+.ptable{width:100%;border-collapse:collapse;font-size:12px;}
+.ptable th{font-size:11px;color:var(--muted);font-weight:600;padding:5px 4px;border-bottom:1px solid var(--line-2);text-align:right;}
+.ptable th:first-child{text-align:left;}
+.ptable td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06);text-align:right;font-variant-numeric:tabular-nums;}
+.ptable td:first-child{text-align:left;font-weight:600;}
+.ptable tr.sel td{background:rgba(79,180,240,.14);color:#9AD7FF;}
+
+.book-link{
+  display:flex;align-items:center;justify-content:center;margin-top:11px;
+  min-height:46px;border-radius:11px;border:1px solid rgba(79,180,240,.42);
+  background:rgba(79,180,240,.14);color:#9AD7FF;font-size:13px;font-weight:700;text-decoration:none;
+}
+.footnote{margin-top:10px;font-size:11px;line-height:1.5;color:#8799B5;}
+
+@media (min-width:820px){
+  .app{flex-direction:row;}
+  .stage{flex:1;height:100%;}
+  .panel{
+    width:360px;flex-shrink:0;max-height:none;height:100%;
+    border-top:none;border-left:1px solid var(--line-2);padding:18px 18px 24px;
+  }
+  .panel.collapsed{max-height:none;}
+  .sheet-toggle{display:none;}
+  .arena-title{font-size:22px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="ov"></canvas>
+    <div class="webgl-err" id="webglErr"></div>
+
+    <div class="hud-top">
+      <div>
+        <h1 class="arena-title">고양 소노 아레나 3D</h1>
+        <p class="arena-sub">
+          <span class="badge-chip home"><i></i>홈 벤치 (R6~R7)</span>
+          <span class="badge-chip away"><i></i>원정 벤치 (R9~R10)</span>
+        </p>
+      </div>
+      <div class="next-game">
+        <b>NEXT HOME</b>
+        <span>1/2(토) 14:00 vs KCC</span>
+      </div>
+    </div>
+
+    <div class="seat-hud" id="seatHud">
+      <span>1인칭 시야</span>
+      <em id="seatHudLabel">R3 · 5열</em>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hint-chip" id="hintChip">드래그로 회전 · 두 손가락 확대 · 구역 탭으로 선택</div>
+      <div class="row-bar" id="rowBar">
+        <button class="seat-nav-btn" id="prevSeatBtn" title="왼쪽 옆자리">◀</button>
+        <label id="rowLabel" for="rowRange">5열</label>
+        <input id="rowRange" type="range" min="1" max="10" value="5">
+        <button class="seat-nav-btn" id="nextSeatBtn" title="오른쪽 옆자리">▶</button>
+        <button class="stand-btn" id="standBtn">기립</button>
+      </div>
+      <div class="ctrl-row">
+        <button class="pill active" data-mode="orbit">전체뷰</button>
+        <button class="pill" data-mode="top">위에서</button>
+        <button class="pill gold" data-mode="seat">자리에 앉기</button>
+        <button class="pill" id="colorBtn">등급 색상</button>
+        <button class="pill" id="crowdBtn">관중 50%</button>
+        <button class="pill" id="spinBtn">자동회전</button>
+        <span class="ctrl-gap"></span>
+        <button class="pill active" data-floor="all">전체 층</button>
+        <button class="pill" data-floor="0">플로어</button>
+        <button class="pill" data-floor="1">1층</button>
+        <button class="pill" data-floor="2">2층</button>
+        <button class="pill" data-floor="3">3층</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <button class="sheet-toggle" id="sheetToggle" aria-label="정보 패널 접기/펼치기"><i></i><span id="sheetToggleTxt">넓게 보기</span></button>
+    <div class="panel-head">
+      <div class="zone-wrap">
+        <div class="zone-badge" id="zBadge">R3</div>
+        <div style="min-width:0">
+          <h2 class="zone-name" id="zName">1층 R3구역</h2>
+          <p class="zone-cat" id="zCat">R구역 프라임존</p>
+        </div>
+      </div>
+      <button class="fav-btn" id="favBtn" aria-label="찜하기">☆</button>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-box">
+        <span>평일 (온라인)</span>
+        <strong id="pWeekday">27,000원</strong>
+        <small id="pWeekdaySub">현장 30,000원</small>
+      </div>
+      <div class="price-box">
+        <span>주말·공휴일 (온라인)</span>
+        <strong id="pWeekend">30,000원</strong>
+        <small id="pWeekendSub">현장 33,000원</small>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <button class="btn-sit" id="sitBtn">이 자리에 앉아서 보기</button>
+      <button class="btn-cmp" id="cmpBtn">+ 비교</button>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><span>코트 거리</span><b id="mDist">11~18m</b></div>
+      <div class="metric"><span>눈높이</span><b id="mEye">1.6~3.9m</b></div>
+      <div class="metric"><span>착석 가림</span><b id="mOcc">0%</b></div>
+    </div>
+
+    <div class="tip-box" id="zTip"><b>관람 팁</b> 양쪽 골밑 전개가 균형 있게 보이는 명당이에요.</div>
+
+    <div class="cmp-card" id="cmpCard">
+      <div class="cmp-title">
+        <span>두 자리 비교</span>
+        <button id="cmpClear" style="background:none;border:none;color:#FFBFA6;font-size:11px;font-weight:700;cursor:pointer;padding:0">닫기</button>
+      </div>
+      <table class="cmp-table" id="cmpTable"></table>
+    </div>
+
+    <div class="section-label">바로 앉아보기 <span>탭하면 1인칭 시야</span></div>
+    <div class="preset-row">
+      <button class="preset" data-id="R3"><b>🎯 균형 명당 R3</b><span>양쪽 골밑 · 11~18m</span></button>
+      <button class="preset" data-id="FC1"><b>🔥 코트 코앞 플로어1</b><span>하늘색 의자 · 10~16m</span></button>
+      <button class="preset" data-id="E4"><b>👀 전술 한눈에 E4</b><span>3층 정중앙 · 11,000원~</span></button>
+      <button class="preset" data-id="S3"><b>📣 테이블석 S3</b><span>SONO 하늘색 테이블</span></button>
+    </div>
+
+    <div class="section-label">등급별 티켓 가격 <span>25-26시즌 기준 참고가</span></div>
+    <table class="ptable" id="priceTable">
+      <thead><tr><th>등급</th><th>평일</th><th>주말·공휴일</th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <a class="book-link" href="https://skygunners.kbl.or.kr/ticket/regular">KBL 공식 예매 안내 열기 ↗</a>
+    <p class="footnote">
+      • Three.js 실시간 WebGL로 4,500개 이상의 개별 입체 좌석 · 2048×1024 메이플 코트 · 하늘색 SONO 테이블석 · 유리 난간 · 스크롤 LED 띠전광판 · 협찬 보드 · 출입구 · 코너 전광판 · 태극기 · 4면 점보트론 · 아치형 화이트 철골 트러스 · 선수 배너를 구현했어요.<br>
+      • 코트 위에서는 소노(하늘색) 5명 vs 원정(빨강·흰색) 5명 + 심판 2명의 실시간 농구 애니메이션이 움직이고, 관중(0 / 50 / 85%)과 등급 색상을 버튼으로 바꿀 수 있어요.<br>
+      • 실제 고양 소노 아레나 사진 11장의 색감·S구역 하늘색 테이블·엔드라인 위치·천장 구조·2층 띠전광판을 반영했습니다.<br>
+      • 가격은 25-26시즌 KBL 공식 온라인 예매가 기준 참고치예요 (예매 오픈: 경기 7일 전 / 멤버십 8일 전, 1인 6매).
+    </p>
+  </aside>
+</div>
+
+<script src="three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var errEl = document.getElementById("webglErr");
+  function showErr(msg){ if(errEl){ errEl.style.display="flex"; errEl.textContent=msg; } }
+  if(typeof THREE === "undefined"){
+    showErr("Three.js 엔진을 불러오지 못했어요. 페이지를 새로 열어 주세요.");
+    return;
+  }
+
+  // ==================================================================
+  // 1. DATA — tiers, zones (photo-derived layout)
+  // ==================================================================
+  var TIERS = {
+    FC:  { label:"플로어 중앙석",     wd:50000, wdOff:55000, we:55000, weOff:61000, real:0x58B4EB, color:0xE8A838 },
+    FE:  { label:"플로어 엔드라인석", wd:40000, wdOff:44000, we:44000, weOff:48000, real:0x60BAEE, color:0xDF8534 },
+    R:   { label:"R구역 프라임존",    wd:27000, wdOff:30000, we:30000, weOff:33000, real:0x4D535E, color:0x1CA0F2 },
+    S:   { label:"S구역 테이블석",    wd:20000, wdOff:22000, we:22000, weOff:24000, real:0x464D58, color:0x22B59A },
+    L2C: { label:"2층 중앙석",        wd:18000, wdOff:20000, we:20000, weOff:22000, real:0x535863, color:0x557CE2 },
+    L2G: { label:"2층 일반석",        wd:13000, wdOff:14000, we:14000, weOff:15000, real:0x535863, color:0x6D6CD6, jr:"주니어 6,000 / 7,000원" },
+    L3:  { label:"3층 일반석",        wd:11000, wdOff:12000, we:12000, weOff:13000, real:0x595F6A, color:0x7B8AA4, jr:"주니어 5,000 / 6,000원" }
+  };
+
+  var ZONES = [];
+  function Z(o){ ZONES.push(o); }
+  // Floor center seats — near sideline behind the benches (sky-blue folding chairs)
+  Z({id:"FC1",name:"플로어 중앙 1",badge:"F1",floor:0,tier:"FC",dir:"S_POS",x:-5.7,z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"실제 하늘색 플로어 의자 구역! 선수 발소리와 벤치 사인이 코앞에서 느껴져요."});
+  Z({id:"FC2",name:"플로어 중앙 2",badge:"F2",floor:0,tier:"FC",dir:"S_POS",x:5.7, z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"코트 바로 뒤 낮은 눈높이지만 현장감은 아레나 1등이에요."});
+  // Floor endline seats — tucked right behind baselines on the sky-blue apron
+  Z({id:"FE1",name:"엔드라인 1",badge:"E1",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"하늘색 베이스라인 패드 바로 뒤! 홈 골밑 플레이를 가까이 즐길 수 있어요."});
+  Z({id:"FE2",name:"엔드라인 2",badge:"E2",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"홈 공격 때는 압도적이고 사진 찍기 아주 좋아요."});
+  Z({id:"FE3",name:"엔드라인 3",badge:"E3",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"원정 골대 뒤 하늘색 엔드라인석. 카메라 동선 옆이라 역동적이에요."});
+  Z({id:"FE4",name:"엔드라인 4",badge:"E4",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"1열은 바닥 높이, 2열은 낮은 단이 올라와 시야가 좋아요."});
+
+  // 1F R-zone: 10 blocks along both long sides
+  var rXS=[-12,-6,0,6,12];
+  var rFarS=[123,144,144,144,123], rNearS=[47,144,128,144,111];
+  for(var i=0;i<5;i++){
+    var id="R"+(i+1), c=(i===2);
+    Z({id:id,name:"1층 "+id+"구역",badge:id,floor:1,tier:"R",dir:"S_NEG",x:rXS[i],z:-14.5,w:5.5,d:6.6,y0:0.65,y1:4.25,rows:10,seats:rFarS[i],
+      dist:c?"11~18m":((i===1||i===3)?"12~22m":"18~27m"),eye:"1.6~3.9m",occ:c?"0%":"4.6%",
+      tip:c?"양쪽 골밑과 센터 서클을 완벽한 균형으로 보는 소노 아레나 베스트 명당!":"단차가 가팔라 앞사람에 크게 가리지 않는 쾌적한 R구역이에요."});
+  }
+  for(var i2=0;i2<5;i2++){
+    var id2="R"+(i2+6), c2=(i2===2);
+    var b=(i2===0||i2===1)?"홈 벤치 앞!":(i2===3||i2===4)?"원정 벤치 앞!":"측면 중앙!";
+    Z({id:id2,name:"1층 "+id2+"구역",badge:id2,floor:1,tier:"R",dir:"S_POS",x:rXS[i2],z:14.5,w:5.5,d:6.6,y0:0.65,y1:4.25,rows:10,seats:rNearS[i2],
+      dist:c2?"10~17m":((i2===1||i2===3)?"12~21m":"17~26m"),eye:"1.6~3.9m",occ:c2?"0.6%":"4.6%",
+      tip:c2?"관중 가림이 가장 적은 측면 중앙석(R8). 양쪽 벤치 분위기도 다 느껴요.":b+" 선수 작전 타임과 리액션을 코앞에서 볼 수 있어요."});
+  }
+
+  // S-zone table seats behind both baselines (stepped sky-blue SONO panels, golden outer floor)
+  [{id:"S1",x:-22.0,z:-4.1,dir:"E_NEG",side:"홈 응원석"},
+   {id:"S2",x:-22.0,z:4.1, dir:"E_NEG",side:"홈 응원석"},
+   {id:"S3",x:22.0, z:-4.1,dir:"E_POS",side:"원정 쪽"},
+   {id:"S4",x:22.0, z:4.1, dir:"E_POS",side:"원정 쪽"}].forEach(function(s){
+    Z({id:s.id,name:"1층 "+s.id+"구역 (테이블석)",badge:s.id,floor:1,tier:"S",dir:s.dir,
+      x:s.x,z:s.z,w:5.4,d:7.0,y0:0.95,y1:3.65,rows:4,seats:52,
+      dist:"22~28m",eye:"1.7~3.3m",occ:"34.7%",
+      tip:"넓은 노란 마루 뒤로 하늘색 SONO 테이블 패널이 계단식으로 올라와 있어요. "+s.side+" 골대 뒤 인기 구역!"});
+  });
+
+  // 2F A/C (long sides), B/D (ends)
+  var aXS=[-15.9,-10.6,-5.3,0,5.3,10.6,15.9];
+  for(var a=0;a<7;a++){
+    var an=a+1, isCen=(an>=2&&an<=6);
+    ["A","C"].forEach(function(p){
+      var aid=p+an;
+      Z({id:aid,name:"2층 "+aid+"구역",badge:aid,floor:2,tier:isCen?"L2C":"L2G",
+        dir:p==="A"?"S_NEG":"S_POS",x:aXS[a],z:p==="A"?-19.9:19.9,w:4.9,d:3.4,y0:5.5,y1:6.9,rows:4,
+        seats:(an===1||an===7)?36:36,dist:an===4?"23~24m":(isCen?"23~31m":"32~37m"),
+        eye:"5.4~6.2m",occ:an===4?"3.6%":"8.1%",
+        tip:an===4?"2층 정중앙! 코트 밸런스가 환상적이에요. 1열은 유리 난간이 살짝 걸려요.":"유리 난간과 2층 띠전광판 바로 위, 내려다보는 시야가 좋아요."});
+    });
+  }
+  var bdZS=[-9.3,-3.1,3.1,9.3];
+  for(var bd=0;bd<4;bd++){
+    var bn=bd+1;
+    ["B","D"].forEach(function(p){
+      var bid=p+bn;
+      Z({id:bid,name:"2층 "+bid+"구역",badge:bid,floor:2,tier:"L2G",
+        dir:p==="B"?"E_NEG":"E_POS",x:p==="B"?-26.6:26.6,z:bdZS[bd],w:3.4,d:5.6,y0:5.5,y1:6.9,rows:4,
+        seats:40,dist:"32~38m",eye:"5.4~6.2m",occ:"4.9%",
+        tip:"골대 뒤 2층으로 코트 세로 길이감과 속공 전개가 시원하게 보여요."});
+    });
+  }
+
+  // 3F E/G (long sides), F/H (ends)
+  var eXS=[-19.2,-12.8,-6.4,0,6.4,12.8,19.2];
+  for(var e=0;e<7;e++){
+    var en=e+1;
+    ["E","G"].forEach(function(p){
+      var eid=p+en;
+      Z({id:eid,name:"3층 "+eid+"구역",badge:eid,floor:3,tier:"L3",
+        dir:p==="E"?"S_NEG":"S_POS",x:eXS[e],z:p==="E"?-25.8:25.8,w:5.9,d:6.6,y0:8.6,y1:14.2,rows:9,
+        seats:99,dist:en===4?"33~40m":"34~51m",eye:"8.8~13.3m",occ:en===4?"0%":"1.7%",
+        tip:eid==="G4"?"3층 정중앙(테이블석·스카이박스 인접). 편하게 전체 전술을 내려다보기 좋아요.":
+          (en===4?"관중 가림 0%! 높은 곳에서 코트 전체 전술과 패스 길을 한눈에 봐요.":"가장 여유롭고 가성비 좋은 3층 일반석. 주니어 평일 5,000원!")});
+    });
+  }
+  var fhZS=[-15.6,-10.4,-5.2,0,5.2,10.4,15.6];
+  for(var f=0;f<7;f++){
+    var fn=f+1;
+    ["F","H"].forEach(function(p){
+      var fid=p+fn;
+      Z({id:fid,name:"3층 "+fid+"구역",badge:fid,floor:3,tier:"L3",
+        dir:p==="F"?"E_NEG":"E_POS",x:p==="F"?-31.9:31.9,z:fhZS[f],w:5.6,d:4.8,y0:8.6,y1:13.6,rows:8,
+        seats:72,dist:"43~53m",eye:"8.8~12.8m",occ:"1.7%",
+        tip:"3층 골대 뒤 구역. 시원한 개방감과 부담 없는 가격으로 분위기를 즐기기 좋아요."});
+    });
+  }
+  var byId = {};
+  ZONES.forEach(function(z){ byId[z.id]=z; });
+
+  // ==================================================================
+  // 2. STATE
+  // ==================================================================
+  var state = {
+    selected:"R3", compare:null, floor:"all", mode:"orbit",
+    colorByTier:false, spin:false, row:5, seatOff:0, standing:false,
+    crowdPct:50,
+    yaw:0.62, pitch:0.62, dist:60,
+    targetYaw:0.62, targetPitch:0.62, targetDist:60,
+    seatYawOff:0, seatPitchOff:0
+  };
+  var EYE_H = 1.30;
+  function won(n){ return n.toLocaleString("ko-KR")+"원"; }
+  function isFav(id){ try{ return localStorage.getItem("fav:"+id)==="1"; }catch(e){ return false; } }
+  function toggleFav(id){ try{ if(isFav(id)) localStorage.removeItem("fav:"+id); else localStorage.setItem("fav:"+id,"1"); }catch(e){} }
+
+  // ==================================================================
+  // 3. RENDERER / SCENE / LIGHTS
+  // ==================================================================
+  var stage=document.getElementById("stage"), canvas=document.getElementById("gl"), ov=document.getElementById("ov"), ovCtx=ov.getContext("2d");
+  var renderer, diag=[];
+  var attempts=[
+    { label:"webgl2-aa", attrs:{ antialias:true,  powerPreference:"default", failIfMajorPerformanceCaveat:false }, ctx:"webgl2" },
+    { label:"webgl2-lo", attrs:{ antialias:false, powerPreference:"default", failIfMajorPerformanceCaveat:false }, ctx:"webgl2" },
+    { label:"webgl1-aa", attrs:{ antialias:true,  powerPreference:"default", failIfMajorPerformanceCaveat:false }, ctx:"webgl" },
+    { label:"webgl1-lo", attrs:{ antialias:false, powerPreference:"default", failIfMajorPerformanceCaveat:false }, ctx:"webgl" },
+    { label:"exp-gl",    attrs:{ antialias:false }, ctx:"experimental-webgl" }
+  ];
+  for(var ai=0; ai<attempts.length; ai++){
+    var at=attempts[ai], glTry=null;
+    try{
+      var testC = document.createElement("canvas");
+      glTry = testC.getContext(at.ctx, at.attrs);
+      if(glTry){
+        canvas.parentNode.replaceChild(testC, canvas);
+        testC.id="gl";
+        canvas=testC;
+        renderer=new THREE.WebGLRenderer({ canvas:canvas, context:glTry, antialias:!!at.attrs.antialias });
+        break;
+      }else{
+        diag.push(at.label+":null");
+      }
+    }catch(err){
+      diag.push(at.label+":"+(err&&err.message?err.message:err));
+    }
+  }
+  if(!renderer){
+    var inIframe = false; try{ inIframe = (window.self !== window.top); }catch(e){ inIframe = true; }
+    showErr("이 화면에서는 WebGL 3D 컨텍스트를 만들 수 없었어요.\n[진단] iframe="+inIframe+" | "+diag.join(" / "));
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.14;
+  var aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
+
+  canvas.addEventListener("webglcontextlost", function(ev){
+    ev.preventDefault();
+    showErr("3D 화면(WebGL)이 중단되었어요. 페이지를 새로고침해 주세요.");
+  });
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0A0E16);
+  scene.fog = new THREE.FogExp2(0x0C111B, 0.0030);
+
+  var camera = new THREE.PerspectiveCamera(48, 1, 0.2, 340);
+
+  scene.add(new THREE.HemisphereLight(0xDCEBFF, 0x2E3645, 0.95));
+  var keyLight = new THREE.DirectionalLight(0xFFF7E8, 1.0);
+  keyLight.position.set(24, 46, 28);
+  scene.add(keyLight);
+  var rimLight = new THREE.DirectionalLight(0x9BCBFF, 0.42);
+  rimLight.position.set(-28, 30, -26);
+  scene.add(rimLight);
+  var poolLight = new THREE.PointLight(0xFFF4DC, 0.85, 95, 1.5);
+  poolLight.position.set(0, 17, 0);
+  scene.add(poolLight);
+
+  // ==================================================================
+  // 4. HELPERS — PRNG, geometry merge, roundRect, canvas textures
+  // ==================================================================
+  function mulberry32(a){
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function M4(x,y,z,rx,ry,rz,sx,sy,sz){
+    var m=new THREE.Matrix4();
+    var q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0, ry||0, rz||0));
+    m.compose(new THREE.Vector3(x||0, y||0, z||0), q, new THREE.Vector3(sx==null?1:sx, sy==null?1:sy, sz==null?1:sz));
+    return m;
+  }
+  // Merge a list of {geo, matrix, color:[r,g,b]} into one non-indexed BufferGeometry (pos/normal/color)
+  function mergeGeoms(parts){
+    var pos=[], nor=[], col=[];
+    var v=new THREE.Vector3(), n=new THREE.Vector3(), nm=new THREE.Matrix3();
+    parts.forEach(function(p){
+      var g = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+      var gp=g.attributes.position, gn=g.attributes.normal;
+      var m=p.matrix || new THREE.Matrix4();
+      nm.getNormalMatrix(m);
+      var c=p.color || [1,1,1];
+      var i, cnt=gp.count;
+      for(i=0;i<cnt;i++){
+        v.fromBufferAttribute(gp,i).applyMatrix4(m); pos.push(v.x,v.y,v.z);
+        if(gn){ n.fromBufferAttribute(gn,i).applyMatrix3(nm).normalize(); nor.push(n.x,n.y,n.z); }
+        else nor.push(0,1,0);
+        col.push(c[0],c[1],c[2]);
+      }
+    });
+    var out=new THREE.BufferGeometry();
+    out.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+    out.setAttribute("normal", new THREE.Float32BufferAttribute(nor,3));
+    out.setAttribute("color", new THREE.Float32BufferAttribute(col,3));
+    return out;
+  }
+  function rr(g,x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);
+    g.beginPath();
+    g.moveTo(x+r,y); g.lineTo(x+w-r,y); g.quadraticCurveTo(x+w,y,x+w,y+r);
+    g.lineTo(x+w,y+h-r); g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    g.lineTo(x+r,y+h); g.quadraticCurveTo(x,y+h,x,y+h-r);
+    g.lineTo(x,y+r); g.quadraticCurveTo(x,y,x+r,y); g.closePath();
+  }
+  function canvasTex(c){
+    var t=new THREE.CanvasTexture(c);
+    t.encoding=THREE.sRGBEncoding;
+    t.anisotropy=aniso;
+    return t;
+  }
+
+  // ---- 2048x1024 procedural hardwood court (covers 34m x 17m incl. 3m end aprons) ----
+  function makeCourtTex(){
+    var c=document.createElement("canvas"); c.width=2048; c.height=1024;
+    var g=c.getContext("2d");
+    var S=2048/34, X=function(m){ return 1024+m*S; }, Y=function(m){ return 512+m*S; }, L=function(m){ return m*S; };
+
+    // Sky-blue apron
+    var gr=g.createLinearGradient(0,0,0,1024);
+    gr.addColorStop(0,"#69B6E6"); gr.addColorStop(.5,"#7CC7F2"); gr.addColorStop(1,"#66B1E1");
+    g.fillStyle=gr; g.fillRect(0,0,2048,1024);
+    g.globalAlpha=.045; g.strokeStyle="#FFFFFF"; g.lineWidth=2;
+    for(var al=0;al<36;al++){ g.beginPath(); g.moveTo(0,al*29); g.lineTo(2048,al*29-36); g.stroke(); }
+    g.globalAlpha=1;
+
+    // Maple hardwood court
+    var cx0=X(-14), cy0=Y(-7.5), cw=L(28), ch=L(15);
+    g.fillStyle="#E2BE86"; g.fillRect(cx0,cy0,cw,ch);
+    var rnd=mulberry32(987654321);
+    var rowH=L(0.135), nRows=Math.round(15/0.135);
+    for(var r=0;r<nRows;r++){
+      var y0=cy0+r*rowH;
+      var x=cx0-rnd()*L(2);
+      while(x<cx0+cw){
+        var w=L(1.1+rnd()*2.0);
+        var sh=(rnd()-0.5)*24;
+        g.fillStyle="rgb("+Math.round(226+sh)+","+Math.round(190+sh*.88)+","+Math.round(134+sh*.72)+")";
+        var xa=Math.max(cx0,x), xb=Math.min(cx0+cw,x+w);
+        if(xb>xa) g.fillRect(xa,y0,xb-xa,rowH+0.6);
+        g.strokeStyle="rgba(132,90,38,"+(0.05+rnd()*0.07).toFixed(3)+")"; g.lineWidth=1;
+        for(var k=0;k<2;k++){
+          var gy=y0+2+rnd()*(rowH-4);
+          g.beginPath(); g.moveTo(xa+2,gy); g.lineTo(xb-2,gy+(rnd()-.5)*2.4); g.stroke();
+        }
+        x+=w;
+      }
+      g.fillStyle="rgba(96,62,20,.12)"; g.fillRect(cx0,y0+rowH-0.8,cw,1);
+    }
+    // glossy center reflection sheen
+    var gl=g.createRadialGradient(X(0),Y(0),50,X(0),Y(0),L(13.5));
+    gl.addColorStop(0,"rgba(255,252,240,.20)"); gl.addColorStop(.6,"rgba(255,250,235,.06)"); gl.addColorStop(1,"rgba(255,255,255,0)");
+    g.fillStyle=gl; g.fillRect(cx0,cy0,cw,ch);
+    var vg=g.createLinearGradient(0,cy0,0,cy0+ch);
+    vg.addColorStop(0,"rgba(0,0,0,.07)"); vg.addColorStop(.14,"rgba(0,0,0,0)"); vg.addColorStop(.86,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.07)");
+    g.fillStyle=vg; g.fillRect(cx0,cy0,cw,ch);
+
+    // Painted keys (royal blue #155CA8) + sky-blue free-throw semicircles
+    g.fillStyle="#155CA8";
+    g.fillRect(X(-14),Y(-2.45),L(5.8),L(4.9));
+    g.fillRect(X(8.2),Y(-2.45),L(5.8),L(4.9));
+    // subtle vertical tone inside keys
+    var kg=g.createLinearGradient(X(-14),0,X(-8.2),0);
+    kg.addColorStop(0,"rgba(255,255,255,.05)"); kg.addColorStop(1,"rgba(0,0,0,.10)");
+    g.fillStyle=kg; g.fillRect(X(-14),Y(-2.45),L(5.8),L(4.9));
+    g.fillStyle="#74C0EE";
+    g.beginPath(); g.arc(X(-8.2),Y(0),L(1.8),-Math.PI/2,Math.PI/2,false); g.fill();
+    g.beginPath(); g.arc(X(8.2),Y(0),L(1.8),Math.PI/2,Math.PI*1.5,false); g.fill();
+
+    // KCC key decals
+    [-1,1].forEach(function(s){
+      var kx = s<0 ? X(-11.1) : X(11.1);
+      g.fillStyle="rgba(255,255,255,.96)";
+      rr(g, kx-L(0.95), Y(-0.5), L(1.9), L(1.0), 8); g.fill();
+      g.fillStyle="#124A8E";
+      g.font="italic 900 "+Math.round(L(0.72))+"px 'Barlow Condensed', Impact, sans-serif";
+      g.textAlign="center"; g.textBaseline="middle";
+      g.fillText("KCC", kx, Y(0)+2);
+    });
+
+    // Center gold-ringed SONO SKYGUNNERS emblem
+    drawCenterLogo(g, X, Y, L);
+
+    // Sideline sponsor decals
+    g.save();
+    g.translate(X(-0.4), Y(-3.85)); g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#2F3A4C"; g.font="800 "+Math.round(L(0.36))+"px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("TRINITY AIRWAYS", L(0.35), 0);
+    g.beginPath(); g.moveTo(-L(2.35),L(0.05)); g.lineTo(-L(2.05),-L(0.15)); g.lineTo(-L(1.75),L(0.05)); g.closePath(); g.fillStyle="#2F3A4C"; g.fill();
+    g.restore();
+
+    g.save();
+    g.translate(X(-7.6), Y(5.05)); g.textAlign="left"; g.textBaseline="middle";
+    g.fillStyle="#22262E"; g.font="italic 900 "+Math.round(L(0.44))+"px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SPYDER", L(0.55), 0);
+    g.fillStyle="#22262E";
+    g.beginPath(); g.ellipse(-L(0.12),0,L(0.22),L(0.11),0,0,Math.PI*2); g.fill();
+    g.strokeStyle="#22262E"; g.lineWidth=Math.max(2,L(.035));
+    for(var sp=0;sp<4;sp++){
+      var sa=(sp-1.5)*0.55;
+      g.beginPath(); g.moveTo(-L(0.05),0); g.lineTo(-L(0.05)+Math.cos(sa)*L(0.4), Math.sin(sa)*L(0.34)); g.stroke();
+      g.beginPath(); g.moveTo(-L(0.05),0); g.lineTo(-L(0.05)-Math.cos(sa)*L(0.4), Math.sin(sa)*L(0.34)); g.stroke();
+    }
+    g.restore();
+
+    g.save();
+    g.translate(X(7.6), Y(4.95)); g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#26364C"; g.font="900 "+Math.round(L(0.44))+"px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SONOSEASON", 0, 0);
+    g.font="700 "+Math.round(L(0.30))+"px Pretendard, sans-serif";
+    g.fillText("소노시즌", 0, L(0.48));
+    g.restore();
+
+    // FIBA lines
+    g.strokeStyle="#F8FBFF"; g.lineJoin="round"; g.lineCap="butt";
+    var lw=Math.max(3, L(0.06));
+    g.lineWidth=lw;
+    g.strokeRect(X(-14),Y(-7.5),L(28),L(15));
+    g.beginPath(); g.moveTo(X(0),Y(-7.5)); g.lineTo(X(0),Y(7.5)); g.stroke();
+    g.beginPath(); g.arc(X(0),Y(0),L(1.8),0,Math.PI*2); g.stroke();
+
+    [-1,1].forEach(function(s){
+      var kx0 = s<0 ? X(-14) : X(8.2);
+      g.lineWidth=lw;
+      g.strokeRect(kx0,Y(-2.45),L(5.8),L(4.9));
+      g.beginPath(); g.arc(X(s*8.2),Y(0),L(1.8),0,Math.PI*2); g.stroke();
+      // lane hash marks
+      g.lineWidth=Math.max(2,L(.05));
+      for(var k2=0;k2<4;k2++){
+        var hy=-2.45+(k2+1)*0.98;
+        [hy,-hy].forEach(function(zz){
+          var x1 = s<0 ? X(-14+0.35) : X(14-0.35);
+          var x2 = s<0 ? X(-14+0.80) : X(14-0.80);
+          g.beginPath(); g.moveTo(x1,Y(zz)); g.lineTo(x2,Y(zz)); g.stroke();
+        });
+      }
+      // no-charge semicircle
+      g.lineWidth=Math.max(2,L(.05));
+      g.beginPath();
+      if(s<0) g.arc(X(-12.425),Y(0),L(1.25),-Math.PI/2,Math.PI/2,false);
+      else g.arc(X(12.425),Y(0),L(1.25),Math.PI/2,Math.PI*1.5,false);
+      g.stroke();
+      // 3-point arc + corner lines
+      g.lineWidth=lw;
+      var a3=Math.atan2(6.6,1.415);
+      g.beginPath();
+      if(s<0){
+        g.moveTo(X(-14),Y(-6.6)); g.lineTo(X(-11.01),Y(-6.6));
+        g.arc(X(-12.425),Y(0),L(6.75),-a3,a3,false);
+        g.lineTo(X(-14),Y(6.6));
+      }else{
+        g.moveTo(X(14),Y(6.6)); g.lineTo(X(11.01),Y(6.6));
+        g.arc(X(12.425),Y(0),L(6.75),Math.PI-a3,Math.PI+a3,false);
+        g.lineTo(X(14),Y(-6.6));
+      }
+      g.stroke();
+    });
+
+    // thick baselines
+    g.lineWidth=lw*1.35;
+    g.beginPath(); g.moveTo(X(-14),Y(-7.5)); g.lineTo(X(-14),Y(7.5)); g.stroke();
+    g.beginPath(); g.moveTo(X(14),Y(-7.5)); g.lineTo(X(14),Y(7.5)); g.stroke();
+
+    // White SONO lettering on both sky-blue end aprons
+    g.fillStyle="#FFFFFF"; g.textAlign="center"; g.textBaseline="middle";
+    g.font="900 "+Math.round(L(1.35))+"px 'Barlow Condensed', Impact, sans-serif";
+    g.save(); g.translate(X(-15.55),Y(0)); g.rotate(-Math.PI/2); g.fillText("SONO",0,0); g.restore();
+    g.save(); g.translate(X(15.55),Y(0)); g.rotate(Math.PI/2); g.fillText("SONO",0,0); g.restore();
+
+    return canvasTex(c);
+  }
+  function drawCenterLogo(g, X, Y, L){
+    g.save(); g.translate(X(0),Y(0));
+    var R=L(3.15), R2=L(2.72);
+    g.strokeStyle="#C8963F"; g.lineWidth=Math.max(3,L(.09));
+    g.beginPath(); g.arc(0,0,R,0,Math.PI*2); g.stroke();
+    g.fillStyle="rgba(200,150,63,.62)";
+    var rays=32;
+    for(var i=0;i<rays;i++){
+      var a0=(i/rays)*Math.PI*2, a1=((i+0.5)/rays)*Math.PI*2, a2=((i+1)/rays)*Math.PI*2;
+      g.beginPath();
+      g.moveTo(Math.cos(a0)*R2,Math.sin(a0)*R2);
+      g.lineTo(Math.cos(a1)*R,Math.sin(a1)*R);
+      g.lineTo(Math.cos(a2)*R2,Math.sin(a2)*R2);
+      g.closePath(); g.fill();
+    }
+    g.strokeStyle="#C8963F"; g.lineWidth=Math.max(3,L(.07));
+    g.beginPath(); g.arc(0,0,R2,0,Math.PI*2); g.stroke();
+    g.beginPath(); g.arc(0,0,L(2.25),0,Math.PI*2); g.stroke();
+    g.fillStyle="rgba(246,230,196,.28)"; g.beginPath(); g.arc(0,0,L(2.25),0,Math.PI*2); g.fill();
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#1C4E92"; g.font="italic 900 "+Math.round(L(1.35))+"px 'Barlow Condensed', Impact, sans-serif";
+    g.fillText("SONO",0,-L(0.35));
+    g.font="900 "+Math.round(L(0.46))+"px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SKYGUNNERS",0,L(0.72));
+    g.fillStyle="#1C4E92"; g.fillRect(-L(0.95),L(1.26),L(1.9),L(0.06));
+    g.font="900 "+Math.round(L(0.38))+"px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("KBL",0,L(1.62));
+    g.restore();
+  }
+
+  // ---- Golden outer wooden floor (44m x 24m) ----
+  function makeOuterWoodTex(){
+    var c=document.createElement("canvas"); c.width=1024; c.height=512;
+    var g=c.getContext("2d");
+    g.fillStyle="#D2A14A"; g.fillRect(0,0,1024,512);
+    var rnd=mulberry32(24680);
+    var rowH=512/46;
+    for(var r=0;r<46;r++){
+      var y=r*rowH, x=-rnd()*80;
+      while(x<1024){
+        var w=56+rnd()*92, sh=(rnd()-0.5)*26;
+        g.fillStyle="rgb("+Math.round(212+sh)+","+Math.round(163+sh*.8)+","+Math.round(74+sh*.6)+")";
+        g.fillRect(Math.max(0,x),y,Math.min(w,1024-Math.max(0,x)),rowH+0.6);
+        x+=w;
+      }
+      g.fillStyle="rgba(90,55,10,.12)"; g.fillRect(0,y+rowH-0.7,1024,1);
+    }
+    var gr=g.createLinearGradient(0,0,1024,0);
+    gr.addColorStop(0,"rgba(0,0,0,.12)"); gr.addColorStop(.5,"rgba(255,240,200,.10)"); gr.addColorStop(1,"rgba(0,0,0,.12)");
+    g.fillStyle=gr; g.fillRect(0,0,1024,512);
+    return canvasTex(c);
+  }
+
+  // ---- Sky-blue SONO table panel ----
+  function makeSonoTableTex(){
+    var c=document.createElement("canvas"); c.width=768; c.height=96;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,96);
+    gr.addColorStop(0,"#63BBEF"); gr.addColorStop(.55,"#48A8E4"); gr.addColorStop(1,"#3A97D8");
+    g.fillStyle=gr; g.fillRect(0,0,768,96);
+    g.fillStyle="rgba(255,255,255,.9)"; g.fillRect(0,4,768,3); g.fillRect(0,89,768,3);
+    g.fillStyle="#FFFFFF"; g.font="900 58px 'Barlow Condensed', Impact, sans-serif";
+    g.textAlign="center"; g.textBaseline="middle";
+    for(var i=0;i<4;i++) g.fillText("SONO", 96+i*192, 50);
+    return canvasTex(c);
+  }
+
+  // ---- 2F scrolling LED ribbon fascia ----
+  function makeRibbonTex(){
+    var c=document.createElement("canvas"); c.width=2048; c.height=96;
+    var g=c.getContext("2d");
+    function panel(x,stops,text,fg){
+      var gr=g.createLinearGradient(x,0,x+512,96);
+      stops.forEach(function(s){ gr.addColorStop(s[0],s[1]); });
+      g.fillStyle=gr; g.fillRect(x,0,512,96);
+      g.fillStyle=fg||"#FFFFFF"; g.font="900 38px 'Barlow Condensed', Impact, sans-serif";
+      g.textAlign="center"; g.textBaseline="middle";
+      g.fillText(text, x+256, 50);
+    }
+    panel(0,   [[0,"#2A4FD0"],[.5,"#D8326E"],[1,"#7A32B4"]], "MERRY WINNERSMAS");
+    panel(512, [[0,"#0E47A0"],[1,"#1877D8"]], "SONO SKYGUNNERS", "#CDEBFF");
+    panel(1024,[[0,"#D6326E"],[.55,"#8A2CA8"],[1,"#3B3FD0"]], "MERRY WINNERSMAS");
+    panel(1536,[[0,"#0C3C8A"],[1,"#1F7AD8"]], "GOYANG SONO ARENA", "#DDF2FF");
+    // snow dots
+    var rnd=mulberry32(777);
+    g.fillStyle="rgba(255,255,255,.75)";
+    for(var i=0;i<70;i++){ var sx=rnd()*2048, sy=8+rnd()*80, sr=1+rnd()*2.2; g.beginPath(); g.arc(sx,sy,sr,0,Math.PI*2); g.fill(); }
+    g.fillStyle="rgba(255,255,255,.35)"; g.fillRect(0,0,2048,5); g.fillRect(0,91,2048,5);
+    var t=canvasTex(c); t.wrapS=THREE.RepeatWrapping; return t;
+  }
+
+  // ---- Court-side LED ad ribbon (far sideline) ----
+  function makeAdBoardTex(){
+    var c=document.createElement("canvas"); c.width=2048; c.height=128;
+    var g=c.getContext("2d");
+    var pw=256;
+    function bg(i,col1,col2){ var gr=g.createLinearGradient(i*pw,0,(i+1)*pw,0); gr.addColorStop(0,col1); gr.addColorStop(1,col2); g.fillStyle=gr; g.fillRect(i*pw,0,pw,128); }
+    g.textAlign="center"; g.textBaseline="middle";
+    // 0 red JUNG KWAN JANG
+    bg(0,"#C8222C","#E23A3C");
+    g.fillStyle="#FFF"; g.font="900 30px 'Barlow Condensed', Arial, sans-serif"; g.fillText("JUNG KWAN JANG", 128, 44);
+    g.font="800 30px Pretendard, sans-serif"; g.fillText("정관장", 128, 88);
+    // 1 white KCC
+    bg(1,"#F7F9FC","#E6ECF4");
+    g.fillStyle="#155CA8"; g.font="italic 900 76px 'Barlow Condensed', Impact, sans-serif"; g.fillText("KCC", 384, 68);
+    // 2 dark SPYDER
+    bg(2,"#15181F","#232833");
+    g.fillStyle="#F26A2E"; g.beginPath(); g.ellipse(576,50,18,10,0,0,Math.PI*2); g.fill();
+    g.fillStyle="#FFF"; g.font="italic 900 46px 'Barlow Condensed', Impact, sans-serif"; g.fillText("SPYDER", 684, 68);
+    // 3 sky SONOSEASON
+    bg(3,"#2E9AD9","#58B8EE");
+    g.fillStyle="#FFF"; g.font="900 34px 'Barlow Condensed', Arial, sans-serif"; g.fillText("SONOSEASON", 896, 46);
+    g.font="800 26px Pretendard, sans-serif"; g.fillText("소노시즌", 896, 88);
+    // 4 navy TRINITY
+    bg(4,"#0E2A55","#1B4A8C");
+    g.fillStyle="#F0B43C"; g.beginPath(); g.moveTo(1040,80); g.lineTo(1070,42); g.lineTo(1100,80); g.closePath(); g.fill();
+    g.fillStyle="#FFF"; g.font="800 34px Pretendard, sans-serif"; g.fillText("트리니티항공", 1230, 64);
+    // 5 red JUNG KWAN JANG
+    bg(5,"#D2262E","#B81C26");
+    g.fillStyle="#FFF"; g.font="900 32px 'Barlow Condensed', Arial, sans-serif"; g.fillText("JUNG KWAN JANG", 1408, 44);
+    g.font="800 30px Pretendard, sans-serif"; g.fillText("정관장", 1408, 88);
+    // 6 white goyang arena
+    bg(6,"#F4F7FB","#DCE6F2");
+    g.fillStyle="#14437F"; g.font="800 32px Pretendard, sans-serif"; g.fillText("고양 소노 아레나", 1664, 64);
+    // 7 sky SONO
+    bg(7,"#3EA6E2","#6AC4F4");
+    g.fillStyle="#FFF"; g.font="italic 900 44px 'Barlow Condensed', Impact, sans-serif"; g.fillText("SONO SKYGUNNERS", 1920, 64);
+    g.fillStyle="rgba(0,0,0,.25)"; g.fillRect(0,0,2048,4); g.fillRect(0,124,2048,4);
+    var t=canvasTex(c); t.wrapS=THREE.RepeatWrapping; return t;
+  }
+
+  // ---- Gate (vomitory) sign ----
+  function makeGateTex(num, sponsor){
+    var c=document.createElement("canvas"); c.width=512; c.height=320;
+    var g=c.getContext("2d");
+    g.fillStyle="#04070D"; g.fillRect(0,0,512,320);
+    var rg=g.createRadialGradient(256,320,10,256,320,300);
+    rg.addColorStop(0,"rgba(46,86,132,.55)"); rg.addColorStop(.6,"rgba(18,32,52,.35)"); rg.addColorStop(1,"rgba(0,0,0,0)");
+    g.fillStyle=rg; g.fillRect(0,86,512,234);
+    // top sign band
+    g.fillStyle="#0E2C58"; g.fillRect(0,0,512,88);
+    g.fillStyle="#FFFFFF"; g.font="900 68px 'Barlow Condensed', Impact, sans-serif";
+    g.textAlign="left"; g.textBaseline="middle"; g.fillText(num, 26, 48);
+    if(sponsor){
+      g.font="800 34px Pretendard, sans-serif"; g.textAlign="right"; g.fillStyle="#EAF3FF";
+      g.fillText(sponsor, 490, 46);
+    }
+    g.fillStyle="#5AB6EC"; g.fillRect(0,88,512,4);
+    return canvasTex(c);
+  }
+
+  // ---- 3F sponsor fascia boards ----
+  function makeFasciaTex(text, type){
+    var c=document.createElement("canvas"); c.width=1024; c.height=128;
+    var g=c.getContext("2d");
+    var bg1="#0E2A55", bg2="#1B4A8C", fg="#FFFFFF", ac="#5AB6EC", sub="";
+    if(type==="light"){ bg1="#F1F5FA"; bg2="#DCE7F3"; fg="#143A72"; ac="#1657A8"; sub="INJE UNIVERSITY ILSAN PAIK HOSPITAL"; }
+    else if(type==="white"){ bg1="#F7FAFD"; bg2="#E2EDF7"; fg="#143A72"; ac="#1D9CD8"; sub="GOYANG URBAN MANAGEMENT CORPORATION"; }
+    else if(type==="navy"){ bg1="#0E2A55"; bg2="#184A8C"; fg="#FFFFFF"; ac="#F0B43C"; sub="TRINITY AIRWAYS"; }
+    else if(type==="dark"){ bg1="#101B2E"; bg2="#182A46"; fg="#FFFFFF"; ac="#59B7EE"; sub="SONO SEASON"; }
+    else if(type==="black"){ bg1="#111318"; bg2="#1E222B"; fg="#FFFFFF"; ac="#F26A2E"; sub="SPYDER KOREA"; }
+    else if(type==="sky"){ bg1="#DFF1FF"; bg2="#BFE4FB"; fg="#0F4C95"; ac="#2F9FDD"; sub="GOYANG SONO SKYGUNNERS"; }
+    var gr=g.createLinearGradient(0,0,1024,0);
+    gr.addColorStop(0,bg1); gr.addColorStop(1,bg2);
+    g.fillStyle=gr; g.fillRect(0,0,1024,128);
+    g.fillStyle=ac; g.fillRect(0,0,14,128);
+    g.fillRect(40,32,64,64);
+    g.fillStyle=(type==="light"||type==="white"||type==="sky")?"#FFFFFF":ac;
+    g.beginPath(); g.arc(72,64,18,0,Math.PI*2); g.fill();
+    g.fillStyle=fg; g.font="800 52px Pretendard, sans-serif"; g.textAlign="left"; g.textBaseline="middle";
+    g.fillText(text, 128, 54);
+    if(sub){ g.font="600 20px 'Barlow Condensed', Arial, sans-serif"; g.globalAlpha=.8; g.fillText(sub, 130, 100); g.globalAlpha=1; }
+    g.fillStyle="rgba(255,255,255,.16)"; g.fillRect(0,0,1024,3); g.fillRect(0,125,1024,3);
+    return canvasTex(c);
+  }
+
+  // ---- Corner LED scoreboard ----
+  function makeScoreboardTex(){
+    var c=document.createElement("canvas"); c.width=512; c.height=256;
+    var g=c.getContext("2d");
+    g.fillStyle="#05070B"; g.fillRect(0,0,512,256);
+    g.strokeStyle="#232A38"; g.lineWidth=6; g.strokeRect(3,3,506,250);
+    // top band
+    g.fillStyle="#0C1420"; g.fillRect(8,8,496,44);
+    g.fillStyle="#FFD24A"; g.font="800 30px 'Barlow Condensed', Arial, sans-serif"; g.textAlign="left"; g.textBaseline="middle";
+    g.fillText("4Q", 22, 31);
+    g.textAlign="center"; g.fillStyle="#7CFF6B"; g.font="800 36px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("1:16", 256, 31);
+    g.textAlign="right"; g.fillStyle="#8ED2FF"; g.font="800 26px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("KBL", 490, 31);
+    // teams & score
+    g.fillStyle="#FF8C42"; g.font="800 34px Pretendard, sans-serif"; g.textAlign="left"; g.fillText("울산", 24, 86);
+    g.fillStyle="#63C8FF"; g.textAlign="right"; g.fillText("고양", 488, 86);
+    g.fillStyle="#FFE14D"; g.font="900 104px 'Barlow Condensed', Impact, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.shadowColor="rgba(255,225,77,.55)"; g.shadowBlur=10;
+    g.fillText("23", 148, 152);
+    g.fillStyle="#FFFFFF"; g.fillText(":", 256, 146);
+    g.fillStyle="#FFE14D"; g.fillText("19", 364, 152);
+    g.shadowBlur=0;
+    // bottom row
+    g.fillStyle="#141C2A"; g.fillRect(8,208,496,40);
+    g.fillStyle="#9FB4CE"; g.font="700 22px 'Barlow Condensed', Arial, sans-serif"; g.textAlign="center";
+    g.fillText("울산 23 : 19 고양  ·  FREE THROW  ·  4Q 1:16", 256, 230);
+    return canvasTex(c);
+  }
+
+  // ---- Jumbotron screens + ticker ----
+  function makeJumboTex(){
+    var c=document.createElement("canvas"); c.width=1024; c.height=512;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,512);
+    gr.addColorStop(0,"#0A3B82"); gr.addColorStop(.55,"#1A74D8"); gr.addColorStop(1,"#0A2A55");
+    g.fillStyle=gr; g.fillRect(0,0,1024,512);
+    // diagonal light streaks
+    g.globalAlpha=.12; g.fillStyle="#BFE6FF";
+    g.beginPath(); g.moveTo(0,0); g.lineTo(260,0); g.lineTo(-40,512); g.lineTo(-220,512); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(820,0); g.lineTo(1024,0); g.lineTo(1024,512); g.lineTo(700,512); g.closePath(); g.fill();
+    g.globalAlpha=1;
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#9CDBFF"; g.font="800 34px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("GOYANG SONO ARENA", 512, 62);
+    g.fillStyle="#FFFFFF"; g.font="italic 900 104px 'Barlow Condensed', Impact, sans-serif";
+    g.fillText("SONO  VS  KCC", 512, 214);
+    g.fillStyle="#FFD45E"; g.font="800 42px Pretendard, sans-serif";
+    g.fillText("1/2(토) 14:00 · 2025-26 KBL 정규리그", 512, 326);
+    g.fillStyle="#0A2247"; g.fillRect(0,398,1024,114);
+    g.fillStyle="#FFE14D"; g.font="800 46px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("울산 23 : 19 고양  ·  4Q 1:16", 512, 456);
+    g.strokeStyle="rgba(255,255,255,.22)"; g.lineWidth=4; g.strokeRect(8,8,1008,496);
+    return canvasTex(c);
+  }
+  function makeJumboSideTex(){
+    var c=document.createElement("canvas"); c.width=1024; c.height=512;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,1024,512);
+    gr.addColorStop(0,"#0D2E63"); gr.addColorStop(.5,"#1E67C4"); gr.addColorStop(1,"#0A2145");
+    g.fillStyle=gr; g.fillRect(0,0,1024,512);
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#FFFFFF"; g.font="italic 900 110px 'Barlow Condensed', Impact, sans-serif";
+    g.fillText("SONO", 512, 180);
+    g.fillStyle="#8FD6FF"; g.font="900 62px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SKYGUNNERS", 512, 282);
+    g.fillStyle="#FFD45E"; g.font="800 40px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("MERRY WINNERSMAS ★ 2025-26", 512, 392);
+    g.strokeStyle="rgba(255,255,255,.2)"; g.lineWidth=4; g.strokeRect(8,8,1008,496);
+    return canvasTex(c);
+  }
+  function makeTickerTex(){
+    var c=document.createElement("canvas"); c.width=1024; c.height=64;
+    var g=c.getContext("2d");
+    g.fillStyle="#FFC42E"; g.fillRect(0,0,1024,64);
+    g.fillStyle="#121722"; g.font="800 32px 'Barlow Condensed', Arial, sans-serif";
+    g.textAlign="left"; g.textBaseline="middle";
+    g.fillText("SONO SKYGUNNERS  ★  2025-26 KBL  ★  GOYANG SONO ARENA  ★  vs KCC 1/2(토) 14:00  ★", 12, 34);
+    return canvasTex(c);
+  }
+
+  // ---- Taegeukgi ----
+  function makeFlagTex(){
+    var c=document.createElement("canvas"); c.width=512; c.height=340;
+    var g=c.getContext("2d");
+    g.fillStyle="#FAFCFF"; g.fillRect(0,0,512,340);
+    var cx=256, cy=170, R=78;
+    // taegeuk
+    g.save(); g.beginPath(); g.arc(cx,cy,R,0,Math.PI*2); g.clip();
+    g.fillStyle="#CD2E3A"; g.fillRect(cx-R,cy-R,R*2,R);
+    g.fillStyle="#0047A0"; g.fillRect(cx-R,cy,R*2,R);
+    g.fillStyle="#0047A0"; g.beginPath(); g.arc(cx-R/2,cy,R/2,0,Math.PI*2); g.fill();
+    g.fillStyle="#CD2E3A"; g.beginPath(); g.arc(cx+R/2,cy,R/2,0,Math.PI*2); g.fill();
+    g.restore();
+    // trigrams
+    function trigram(px,py,rot,pattern){
+      g.save(); g.translate(px,py); g.rotate(rot);
+      g.fillStyle="#151515";
+      for(var b=0;b<3;b++){
+        var yy=(b-1)*22-6;
+        if(pattern[b]===1){ g.fillRect(-38,yy,76,12); }
+        else { g.fillRect(-38,yy,32,12); g.fillRect(6,yy,32,12); }
+      }
+      g.restore();
+    }
+    trigram(110,76,-Math.PI/4,[1,1,1]);      // 건
+    trigram(402,264,-Math.PI/4,[0,0,0]);     // 곤
+    trigram(402,76,Math.PI/4,[0,1,0]);       // 감
+    trigram(110,264,Math.PI/4,[1,0,1]);      // 리
+    g.strokeStyle="rgba(0,0,0,.12)"; g.lineWidth=4; g.strokeRect(2,2,508,336);
+    return canvasTex(c);
+  }
+
+  // ---- Generic wall banner ----
+  function makeBannerTex(text, bg1, bg2, fg, sub){
+    var c=document.createElement("canvas"); c.width=1024; c.height=200;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,1024,200);
+    gr.addColorStop(0,bg1); gr.addColorStop(1,bg2);
+    g.fillStyle=gr; g.fillRect(0,0,1024,200);
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle=fg; g.font="800 82px Pretendard, sans-serif";
+    g.fillText(text, 512, sub?84:100);
+    if(sub){ g.font="700 34px 'Barlow Condensed', Arial, sans-serif"; g.globalAlpha=.85; g.fillText(sub, 512, 156); g.globalAlpha=1; }
+    g.strokeStyle="rgba(255,255,255,.18)"; g.lineWidth=5; g.strokeRect(4,4,1016,192);
+    return canvasTex(c);
+  }
+
+  // ---- Hanging player portrait banner ----
+  function makePlayerBannerTex(num){
+    var c=document.createElement("canvas"); c.width=128; c.height=256;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,"#0F2A57"); gr.addColorStop(1,"#1E4F97");
+    g.fillStyle=gr; g.fillRect(0,0,128,256);
+    g.globalAlpha=.25; g.fillStyle="#8FD6FF";
+    g.beginPath(); g.moveTo(0,0); g.lineTo(70,0); g.lineTo(0,150); g.closePath(); g.fill();
+    g.globalAlpha=1;
+    // player silhouette
+    g.fillStyle="rgba(225,235,248,.88)";
+    g.beginPath(); g.arc(64,72,17,0,Math.PI*2); g.fill();
+    rr(g,32,92,64,72,16); g.fill();
+    g.fillStyle="rgba(150,205,245,.85)"; g.fillRect(32,112,64,10);
+    g.fillStyle="#FFFFFF"; g.font="900 54px 'Barlow Condensed', Impact, sans-serif";
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillText(num, 64, 210);
+    g.fillStyle="#9CD8FF"; g.font="800 16px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SONO", 64, 242);
+    g.strokeStyle="rgba(255,255,255,.28)"; g.lineWidth=3; g.strokeRect(2,2,124,252);
+    return canvasTex(c);
+  }
+
+  // ---- Hoop padding, shot clock, net, wall, ball ----
+  function makeHoopsPadTex(){
+    var c=document.createElement("canvas"); c.width=512; c.height=512;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,512);
+    gr.addColorStop(0,"#38A5E2"); gr.addColorStop(1,"#1E7FBA");
+    g.fillStyle=gr; g.fillRect(0,0,512,512);
+    g.strokeStyle="rgba(255,255,255,.92)"; g.lineWidth=10; rr(g,20,20,472,472,34); g.stroke();
+    g.fillStyle="#FFFFFF"; g.textAlign="center"; g.textBaseline="middle";
+    g.font="900 92px Pretendard, sans-serif";
+    g.fillText("일산백병원", 256, 226);
+    g.font="700 30px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("INJE UNIV. ILSAN PAIK HOSPITAL", 256, 318);
+    g.font="800 34px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("SONO", 256, 404);
+    return canvasTex(c);
+  }
+  function makeShotClockTex(){
+    var c=document.createElement("canvas"); c.width=256; c.height=384;
+    var g=c.getContext("2d");
+    g.fillStyle="#07090D"; g.fillRect(0,0,256,384);
+    g.strokeStyle="#1E2634"; g.lineWidth=8; g.strokeRect(4,4,248,376);
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#7CFF6B"; g.font="800 72px 'Barlow Condensed', Impact, sans-serif";
+    g.shadowColor="rgba(124,255,107,.55)"; g.shadowBlur=12;
+    g.fillText("1:16", 128, 74);
+    g.shadowBlur=0;
+    g.fillStyle="#FFD24A"; g.font="800 40px 'Barlow Condensed', Arial, sans-serif";
+    g.fillText("4Q", 128, 148);
+    g.fillStyle="#FF4433"; g.font="900 150px 'Barlow Condensed', Impact, sans-serif";
+    g.shadowColor="rgba(255,68,51,.6)"; g.shadowBlur=14;
+    g.fillText("24", 128, 288);
+    g.shadowBlur=0;
+    return canvasTex(c);
+  }
+  function makeNetTex(){
+    var c=document.createElement("canvas"); c.width=128; c.height=128;
+    var g=c.getContext("2d");
+    g.clearRect(0,0,128,128);
+    g.strokeStyle="rgba(255,255,255,.95)"; g.lineWidth=3;
+    for(var i=-128;i<256;i+=22){
+      g.beginPath(); g.moveTo(i,0); g.lineTo(i+128,128); g.stroke();
+      g.beginPath(); g.moveTo(i+128,0); g.lineTo(i,128); g.stroke();
+    }
+    var t=canvasTex(c); t.wrapS=THREE.RepeatWrapping; t.wrapT=THREE.RepeatWrapping; t.repeat.set(6,1); return t;
+  }
+  function makeWallTex(){
+    var c=document.createElement("canvas"); c.width=1024; c.height=256;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,256);
+    gr.addColorStop(0,"#121826"); gr.addColorStop(.55,"#0E131E"); gr.addColorStop(1,"#0A0E16");
+    g.fillStyle=gr; g.fillRect(0,0,1024,256);
+    g.strokeStyle="rgba(255,255,255,.035)"; g.lineWidth=2;
+    for(var x=0;x<=1024;x+=64){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,256); g.stroke(); }
+    g.strokeStyle="rgba(255,255,255,.06)";
+    g.beginPath(); g.moveTo(0,22); g.lineTo(1024,22); g.stroke();
+    g.beginPath(); g.moveTo(0,236); g.lineTo(1024,236); g.stroke();
+    g.fillStyle="rgba(90,182,236,.14)"; g.fillRect(0,236,1024,4);
+    return canvasTex(c);
+  }
+  function makeBallTex(){
+    var c=document.createElement("canvas"); c.width=256; c.height=128;
+    var g=c.getContext("2d");
+    var gr=g.createLinearGradient(0,0,0,128);
+    gr.addColorStop(0,"#EE7B26"); gr.addColorStop(1,"#C65614");
+    g.fillStyle=gr; g.fillRect(0,0,256,128);
+    g.strokeStyle="#23160C"; g.lineWidth=4;
+    g.beginPath(); g.moveTo(0,64); g.lineTo(256,64); g.stroke();
+    g.beginPath(); g.moveTo(128,0); g.lineTo(128,128); g.stroke();
+    g.beginPath(); g.moveTo(64,0); g.bezierCurveTo(96,40,96,88,64,128); g.stroke();
+    g.beginPath(); g.moveTo(192,0); g.bezierCurveTo(160,40,160,88,192,128); g.stroke();
+    return canvasTex(c);
+  }
+
+  // ==================================================================
+  // 5. GROUND / COURT / HOOPS / BENCHES
+  // ==================================================================
+  var baseFloor = new THREE.Mesh(
+    new THREE.PlaneGeometry(150,130),
+    new THREE.MeshStandardMaterial({color:0x0F141E, roughness:0.94, metalness:0.04})
+  );
+  baseFloor.rotation.x = -Math.PI/2;
+  baseFloor.position.y = -0.04;
+  scene.add(baseFloor);
+
+  var outerWoodTex = makeOuterWoodTex();
+  var outerWood = new THREE.Mesh(
+    new THREE.PlaneGeometry(44,24),
+    new THREE.MeshStandardMaterial({map:outerWoodTex, roughness:0.42, metalness:0.06})
+  );
+  outerWood.rotation.x = -Math.PI/2; outerWood.position.y = 0.012;
+  scene.add(outerWood);
+
+  var courtTex = makeCourtTex();
+  var court = new THREE.Mesh(
+    new THREE.PlaneGeometry(34,17),
+    new THREE.MeshStandardMaterial({map:courtTex, roughness:0.24, metalness:0.08})
+  );
+  court.rotation.x = -Math.PI/2; court.position.y = 0.03;
+  scene.add(court);
+
+  // subtle glossy sheen card over the court (fake reflection highlight)
+  (function(){
+    var c=document.createElement("canvas"); c.width=256; c.height=256;
+    var g=c.getContext("2d");
+    var rg=g.createRadialGradient(128,128,10,128,128,128);
+    rg.addColorStop(0,"rgba(255,250,235,.16)"); rg.addColorStop(.5,"rgba(255,250,235,.05)"); rg.addColorStop(1,"rgba(255,255,255,0)");
+    g.fillStyle=rg; g.fillRect(0,0,256,256);
+    var t=canvasTex(c);
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(30,14), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
+    m.rotation.x=-Math.PI/2; m.position.y=0.045; scene.add(m);
+  })();
+
+  // Realistic 3D basketball hoops
+  var hoopsPadTex = makeHoopsPadTex();
+  var shotClockTex = makeShotClockTex();
+  var netTex = makeNetTex();
+  (function buildHoops(){
+    var padFace = new THREE.MeshStandardMaterial({map:hoopsPadTex, roughness:0.5, metalness:0.05});
+    var padSide = new THREE.MeshStandardMaterial({color:0x2C9BDD, roughness:0.55, metalness:0.05});
+    var padTop  = new THREE.MeshStandardMaterial({color:0x42ACE6, roughness:0.5});
+    var steel   = new THREE.MeshStandardMaterial({color:0xDCE4EE, roughness:0.32, metalness:0.55});
+    var darkSteel = new THREE.MeshStandardMaterial({color:0x39424F, roughness:0.45, metalness:0.4});
+    var glassMat= new THREE.MeshPhysicalMaterial({color:0xEAF6FF, transparent:true, opacity:0.30, roughness:0.06, metalness:0.1, side:THREE.DoubleSide});
+    var rimMat  = new THREE.MeshStandardMaterial({color:0xE85A1E, roughness:0.35, metalness:0.55, emissive:0x3A1200, emissiveIntensity:0.3});
+    var netMat  = new THREE.MeshBasicMaterial({map:netTex, transparent:true, side:THREE.DoubleSide, depthWrite:false, opacity:0.92});
+    var clockMat= new THREE.MeshBasicMaterial({map:shotClockTex, toneMapped:false});
+    var darkMat = new THREE.MeshStandardMaterial({color:0x0B0F16, roughness:0.6});
+
+    [-1,1].forEach(function(side){
+      var grp=new THREE.Group();
+      // padded base
+      var pad=new THREE.Mesh(new THREE.BoxGeometry(1.95,1.4,1.55), [padFace,padFace,padTop,padSide,padSide,padSide]);
+      pad.position.set(side*15.15, 0.70, 0); grp.add(pad);
+      var padTopBox=new THREE.Mesh(new THREE.BoxGeometry(1.25,0.5,1.05), padTop);
+      padTopBox.position.set(side*15.42, 1.62, 0); grp.add(padTopBox);
+      // hydraulic stanchion (angled white/silver arm)
+      var a=new THREE.Vector3(side*14.75,1.35,0), b=new THREE.Vector3(side*13.32,3.16,0);
+      var dir=b.clone().sub(a); var len=dir.length(); dir.normalize();
+      var post=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,len,10), steel);
+      post.position.copy(a).lerp(b,0.5);
+      post.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+      grp.add(post);
+      // lower hydraulic ram
+      var a2=new THREE.Vector3(side*14.6,0.55,0), b2=new THREE.Vector3(side*14.05,2.05,0);
+      var d2=b2.clone().sub(a2); var l2=d2.length(); d2.normalize();
+      var ram=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,l2,8), darkSteel);
+      ram.position.copy(a2).lerp(b2,0.5); ram.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d2);
+      grp.add(ram);
+      // support arm to backboard
+      var arm=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.14,0.42), steel);
+      arm.position.set(side*13.05,3.34,0); grp.add(arm);
+      // glass backboard
+      var board=new THREE.Mesh(new THREE.BoxGeometry(0.05,1.05,1.8), glassMat);
+      board.position.set(side*12.80,3.45,0); grp.add(board);
+      // white frame + red shooter square (merged)
+      (function(){
+        var white=[0.95,0.96,0.98], red=[0.90,0.14,0.11];
+        var parts=[];
+        parts.push({geo:new THREE.BoxGeometry(0.07,0.05,1.88), matrix:M4(0,0.545,0), color:white});
+        parts.push({geo:new THREE.BoxGeometry(0.07,0.05,1.88), matrix:M4(0,-0.545,0), color:white});
+        parts.push({geo:new THREE.BoxGeometry(0.07,1.14,0.05), matrix:M4(0,0,0.915), color:white});
+        parts.push({geo:new THREE.BoxGeometry(0.07,1.14,0.05), matrix:M4(0,0,-0.915), color:white});
+        // red shooter square (0.59 x 0.45)
+        parts.push({geo:new THREE.BoxGeometry(0.075,0.035,0.59), matrix:M4(0,0.05,0), color:red});
+        parts.push({geo:new THREE.BoxGeometry(0.075,0.035,0.59), matrix:M4(0,-0.40,0), color:red});
+        parts.push({geo:new THREE.BoxGeometry(0.075,0.45,0.035), matrix:M4(0,-0.175,0.295), color:red});
+        parts.push({geo:new THREE.BoxGeometry(0.075,0.45,0.035), matrix:M4(0,-0.175,-0.295), color:red});
+        // rim bracket
+        parts.push({geo:new THREE.BoxGeometry(0.34,0.05,0.10), matrix:M4(-side*0.20,-0.40,0), color:[0.9,0.35,0.12]});
+        var m=new THREE.Mesh(mergeGeoms(parts), new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.4, metalness:0.2}));
+        m.position.set(side*12.80,3.45,0);
+        grp.add(m);
+      })();
+      // orange rim
+      var rim=new THREE.Mesh(new THREE.TorusGeometry(0.232,0.024,8,22), rimMat);
+      rim.rotation.x=Math.PI/2; rim.position.set(side*12.42,3.05,0); grp.add(rim);
+      // woven white net
+      var net=new THREE.Mesh(new THREE.CylinderGeometry(0.232,0.13,0.45,14,1,true), netMat);
+      net.position.set(side*12.42,2.82,0); grp.add(net);
+      // shot clock box (24s + game clock)
+      var clock=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.60,0.62), [clockMat,clockMat,darkMat,darkMat,clockMat,clockMat]);
+      clock.position.set(side*12.72,4.29,0); grp.add(clock);
+      var clkArm=new THREE.Mesh(new THREE.BoxGeometry(0.10,0.10,0.34), steel);
+      clkArm.position.set(side*12.74,4.03,0); grp.add(clkArm);
+      // base skirt / 24s floor box
+      var skirt=new THREE.Mesh(new THREE.BoxGeometry(2.05,0.10,1.65), darkMat);
+      skirt.position.set(side*15.15,0.05,0); grp.add(skirt);
+      scene.add(grp);
+    });
+  })();
+
+  // Benches, scorer's table, chairs & labels
+  (function buildBenches(){
+    function benchLabelTex(text, accent){
+      var c=document.createElement("canvas"); c.width=512; c.height=96;
+      var g=c.getContext("2d");
+      g.fillStyle="#0B1220"; g.fillRect(0,0,512,96);
+      g.fillStyle=accent; g.fillRect(0,0,10,96);
+      g.fillStyle="#FFFFFF"; g.font="800 44px Pretendard, sans-serif";
+      g.textAlign="center"; g.textBaseline="middle";
+      g.fillText(text, 256, 50);
+      g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=3; g.strokeRect(2,2,508,92);
+      return canvasTex(c);
+    }
+    function buildBench(x, z, teamHex, label, accent){
+      var grp=new THREE.Group();
+      var padMat=new THREE.MeshStandardMaterial({color:teamHex, roughness:0.5, metalness:0.05});
+      var pad=new THREE.Mesh(new THREE.BoxGeometry(6.6,0.10,0.95), padMat);
+      pad.position.set(x,0.08,z); grp.add(pad);
+      var back=new THREE.Mesh(new THREE.BoxGeometry(6.6,0.56,0.08), new THREE.MeshStandardMaterial({color:teamHex, roughness:0.55}));
+      back.position.set(x,0.36,z+0.50); grp.add(back);
+      // 8 team chairs merged
+      var colHex=new THREE.Color(teamHex);
+      var cc=[colHex.r*1.05,colHex.g*1.05,colHex.b*1.05];
+      var parts=[];
+      for(var i=0;i<8;i++){
+        var cx=x-2.75+i*0.78;
+        parts.push({geo:new THREE.BoxGeometry(0.46,0.07,0.42), matrix:M4(cx,0.46,z-0.02), color:cc});
+        parts.push({geo:new THREE.BoxGeometry(0.46,0.42,0.06), matrix:M4(cx,0.70,z+0.18,0.12,0,0), color:cc});
+        parts.push({geo:new THREE.BoxGeometry(0.06,0.42,0.06), matrix:M4(cx,0.21,z+0.14), color:[0.15,0.16,0.18]});
+      }
+      var chairs=new THREE.Mesh(mergeGeoms(parts), new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.55, metalness:0.08}));
+      grp.add(chairs);
+      var lb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.48), new THREE.MeshBasicMaterial({map:benchLabelTex(label,accent), toneMapped:false}));
+      lb.position.set(x,0.37,z+0.455); lb.rotation.y=Math.PI; grp.add(lb);
+      scene.add(grp);
+    }
+    buildBench(-6.0, 8.78, 0x2E93D8, "홈 벤치 (소노)", "#5AB6EC");
+    buildBench( 6.0, 8.78, 0xE2612C, "원정 벤치 (KCC)", "#FF8A4C");
+    // Scorer's table
+    var sc=new THREE.Group();
+    var desk=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.76,0.72), new THREE.MeshStandardMaterial({color:0x12233C, roughness:0.42, metalness:0.1}));
+    desk.position.set(0,0.42,8.78); sc.add(desk);
+    var ledC=document.createElement("canvas"); ledC.width=512; ledC.height=96;
+    var lg=ledC.getContext("2d");
+    lg.fillStyle="#0D2A55"; lg.fillRect(0,0,512,96);
+    lg.fillStyle="#8FD6FF"; lg.font="800 38px 'Barlow Condensed', Arial, sans-serif";
+    lg.textAlign="center"; lg.textBaseline="middle"; lg.fillText("SCORER'S TABLE · 기록석", 256, 50);
+    var led=new THREE.Mesh(new THREE.PlaneGeometry(2.9,0.44), new THREE.MeshBasicMaterial({map:canvasTex(ledC), toneMapped:false}));
+    led.position.set(0,0.46,8.78-0.365); led.rotation.y=Math.PI; sc.add(led);
+    for(var m=0;m<3;m++){
+      var mon=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.05), new THREE.MeshStandardMaterial({color:0x0B0F16, emissive:0x16324F, emissiveIntensity:0.6}));
+      mon.position.set(-0.9+m*0.9,0.94,8.85); sc.add(mon);
+    }
+    scene.add(sc);
+  })();
+
+  // ==================================================================
+  // 6. ARENA BOWL — 4,500+ instanced seats, concrete steps, rails, S-tables
+  // ==================================================================
+  var sTableTex = makeSonoTableTex();
+  var DIRS = {
+    S_NEG:{ c:[0,1],  r:[1,0] },
+    S_POS:{ c:[0,-1], r:[-1,0] },
+    E_NEG:{ c:[1,0],  r:[0,-1] },
+    E_POS:{ c:[-1,0], r:[0,1] }
+  };
+  function zoneBasis(z){
+    if(!z._c){
+      var d=DIRS[z.dir];
+      z._c=d.c; z._r=d.r;
+      var side=(z.dir==="S_NEG"||z.dir==="S_POS");
+      z._span=side?z.w:z.d; z._depth=side?z.d:z.w;
+      z._rotY=Math.atan2(-z._c[0], -z._c[1]);
+    }
+    return z;
+  }
+  function localToWorld(z,u,v,y){
+    zoneBasis(z);
+    var fx=z.x + z._c[0]*(z._depth/2), fz=z.z + z._c[1]*(z._depth/2);
+    return new THREE.Vector3(fx + z._r[0]*u - z._c[0]*v, y, fz + z._r[1]*u - z._c[1]*v);
+  }
+
+  var STYLE_HEX = { bowl:0x4A4F57, floor:0x5AB6EC, table:0x2B323F };
+  function seatStyleOf(z){ return (z.tier==="FC"||z.tier==="FE") ? "floor" : (z.tier==="S" ? "table" : "bowl"); }
+
+  var FLOORS=[0,1,2,3];
+  var floorData = FLOORS.map(function(){ return {
+    steps:[], rails:[], seatPos:[], seatRot:[], seatZone:[], seatVar:[], seatRecs:[],
+    seatMesh:null, stepsMesh:null, railsMesh:null, extras:new THREE.Group(),
+    hitMeshes:[], crowdBodies:null, crowdHeads:null, crowdOrder:[], crowdMax:0
+  };});
+  var hitMeshes = [];
+  var totalSeats = 0;
+
+  // Seat geometry: molded pan + tilted backrest (white vertex color -> instance color) + dark pedestal
+  var seatGeo = mergeGeoms([
+    {geo:new THREE.BoxGeometry(0.44,0.07,0.40), matrix:M4(0,0.46,0), color:[0.96,0.96,0.96]},
+    {geo:new THREE.BoxGeometry(0.44,0.46,0.06), matrix:M4(0,0.72,0.185,0.14,0,0), color:[0.96,0.96,0.96]},
+    {geo:new THREE.BoxGeometry(0.34,0.42,0.30), matrix:M4(0,0.21,0.02), color:[0.20,0.21,0.23]}
+  ]);
+  var seatMat = new THREE.MeshStandardMaterial({vertexColors:true, color:0xffffff, roughness:0.58, metalness:0.10});
+  var concreteMat = new THREE.MeshStandardMaterial({color:0x2A303B, roughness:0.90, metalness:0.05});
+  var railMat = new THREE.MeshStandardMaterial({color:0xE4EAF2, roughness:0.34, metalness:0.45});
+  var tableTopMat = new THREE.MeshStandardMaterial({color:0xDDE5EE, roughness:0.34, metalness:0.08});
+  var sPanelMat = new THREE.MeshStandardMaterial({map:sTableTex, roughness:0.42, metalness:0.05, emissive:0x0A3558, emissiveIntensity:0.22});
+  var hitMat = new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false, colorWrite:false, side:THREE.DoubleSide});
+  var unitBox = new THREE.BoxGeometry(1,1,1);
+  var unitCyl = new THREE.CylinderGeometry(1,1,1,6);
+
+  (function buildBowl(){
+    var rndSeat = mulberry32(20251231);
+    ZONES.forEach(function(z){
+      zoneBasis(z);
+      var fd = floorData[z.floor];
+      var stepD = z._depth / z.rows;
+      var stepH = (z.y1 - z.y0) / z.rows;
+      var isSide = (z.dir==="S_NEG" || z.dir==="S_POS");
+
+      // (no tall exterior base walls: the bowl is an open cutaway so every tier stays
+      //  visible from high orbit — fascia bands + glass rails carry the architecture)
+
+      // stepped concrete risers (+ S-zone tables)
+      for(var r=0;r<z.rows;r++){
+        var yT = z.y0 + (r+1)*stepH;
+        var hgt = stepH + 0.08;
+        var sp = localToWorld(z, 0, r*stepD + stepD/2, yT - hgt/2);
+        fd.steps.push({ pos:sp, scale: isSide ? [z._span, hgt, stepD] : [stepD, hgt, z._span] });
+
+        if(z.tier === "S"){
+          // sky-blue SONO panel front + light tabletop
+          var pf = localToWorld(z, 0, r*stepD + 0.04, yT + 0.39);
+          var panel = new THREE.Mesh(new THREE.PlaneGeometry(z._span-0.25, 0.78), sPanelMat);
+          panel.position.copy(pf);
+          panel.rotation.y = Math.atan2(z._c[0], z._c[1]);
+          fd.extras.add(panel);
+
+          var tb = localToWorld(z, 0, r*stepD + 0.52, yT + 0.81);
+          var top = new THREE.Mesh(new THREE.BoxGeometry(isSide ? z._span-0.22 : 0.88, 0.06, isSide ? 0.88 : z._span-0.22), tableTopMat);
+          top.position.copy(tb);
+          fd.extras.add(top);
+          // thin dark table leg wall
+          var lg = new THREE.Mesh(new THREE.BoxGeometry(isSide ? z._span-0.4 : 0.10, 0.70, isSide ? 0.10 : z._span-0.4), new THREE.MeshStandardMaterial({color:0x1B222E, roughness:0.7}));
+          lg.position.copy(localToWorld(z, 0, r*stepD + 0.92, yT + 0.40));
+          fd.extras.add(lg);
+        }
+      }
+
+      // individual 3D seats
+      var cols = Math.max(4, Math.min(13, Math.round(z._span/0.54)));
+      z.cols = cols;
+      z.seats = cols * z.rows;
+      totalSeats += z.seats;
+      z._style = seatStyleOf(z);
+      z._seatStart = fd.seatZone.length;
+      z._seatCount = cols * z.rows;
+      z._seatFloor = z.floor;
+      for(var r2=0;r2<z.rows;r2++){
+        var yT2 = z.y0 + (r2+1)*stepH;
+        var vs = (z.tier==="S") ? (r2*stepD + stepD*0.72) : ((r2+0.55)*stepD);
+        for(var c2=0;c2<cols;c2++){
+          var u = ((c2+0.5)/cols - 0.5) * (z._span - 0.4);
+          var p = localToWorld(z, u, vs, yT2);
+          fd.seatPos.push(p.x, p.y, p.z);
+          fd.seatRot.push(z._rotY);
+          fd.seatZone.push(ZONES.indexOf(z));
+          var vr = 0.86 + rndSeat()*0.26;
+          fd.seatVar.push(vr);
+          fd.seatRecs.push({ x:p.x, y:p.y, z:p.z, rotY:z._rotY });
+        }
+      }
+
+      // crisp silver/white aisle handrails on both stair edges (floor >= 1)
+      if(z.floor >= 1){
+        [-1,1].forEach(function(sgn){
+          var uR = sgn*(z._span/2 + 0.05);
+          var pA = localToWorld(z, uR, 0.15, z.y0 + stepH + 0.90);
+          var pB = localToWorld(z, uR, z._depth-0.15, z.y1 + 0.90);
+          fd.rails.push({ a:pA, b:pB, r:0.040 });
+          var nPost = Math.max(2, Math.round(z.rows/2));
+          for(var k=0;k<=nPost;k++){
+            var tv = k/nPost;
+            var vv = 0.15 + tv*(z._depth-0.30);
+            var rowIdx = Math.min(z.rows, Math.max(1, Math.ceil(vv/stepD)));
+            var yBase = z.y0 + rowIdx*stepH;
+            var pTop = pA.clone().lerp(pB, tv);
+            if(pTop.y - yBase > 0.15){
+              fd.rails.push({ a:new THREE.Vector3(pTop.x, yBase, pTop.z), b:pTop.clone(), r:0.028 });
+            }
+          }
+        });
+      }
+
+      // exact raycaster hit quad (inner->outer slanted plane)
+      (function(){
+        var hw = z._span/2;
+        var A = localToWorld(z, -hw, 0, z.y0 + 0.25);
+        var B = localToWorld(z,  hw, 0, z.y0 + 0.25);
+        var C = localToWorld(z,  hw, z._depth, z.y1 + 0.85);
+        var D = localToWorld(z, -hw, z._depth, z.y1 + 0.85);
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute([
+          A.x,A.y,A.z, B.x,B.y,B.z, C.x,C.y,C.z,
+          A.x,A.y,A.z, C.x,C.y,C.z, D.x,D.y,D.z
+        ],3));
+        geo.computeVertexNormals();
+        var hm = new THREE.Mesh(geo, hitMat);
+        hm.userData.zoneId = z.id;
+        scene.add(hm);
+        fd.hitMeshes.push(hm);
+        hitMeshes.push(hm);
+      })();
+
+      // label anchor
+      z._anchor = localToWorld(z, 0, z._depth*0.55, (z.y0+z.y1)*0.5 + 1.25);
+    });
+
+    // Build per-floor instanced meshes
+    FLOORS.forEach(function(f){
+      var fd = floorData[f];
+      var i;
+      if(fd.steps.length){
+        var dm = new THREE.Object3D();
+        var stepMesh = new THREE.InstancedMesh(unitBox, concreteMat, fd.steps.length);
+        for(i=0;i<fd.steps.length;i++){
+          var s = fd.steps[i];
+          dm.position.copy(s.pos); dm.rotation.set(0,0,0);
+          dm.scale.set(s.scale[0], s.scale[1], s.scale[2]);
+          dm.updateMatrix(); stepMesh.setMatrixAt(i, dm.matrix);
+        }
+        stepMesh.instanceMatrix.needsUpdate = true;
+        stepMesh.frustumCulled = false;
+        scene.add(stepMesh); fd.stepsMesh = stepMesh;
+      }
+      if(fd.rails.length){
+        var railMesh = new THREE.InstancedMesh(unitCyl, railMat, fd.rails.length);
+        var up = new THREE.Vector3(0,1,0), dv = new THREE.Vector3(), q = new THREE.Quaternion();
+        var mid = new THREE.Vector3(), sc = new THREE.Vector3(), mm = new THREE.Matrix4();
+        for(i=0;i<fd.rails.length;i++){
+          var seg = fd.rails[i];
+          dv.subVectors(seg.b, seg.a); var ln = dv.length(); dv.normalize();
+          q.setFromUnitVectors(up, dv);
+          mid.addVectors(seg.a, seg.b).multiplyScalar(0.5);
+          sc.set(seg.r, ln, seg.r);
+          mm.compose(mid, q, sc);
+          railMesh.setMatrixAt(i, mm);
+        }
+        railMesh.instanceMatrix.needsUpdate = true;
+        railMesh.frustumCulled = false;
+        scene.add(railMesh); fd.railsMesh = railMesh;
+      }
+      var n = fd.seatZone.length;
+      if(n){
+        var sm = new THREE.InstancedMesh(seatGeo, seatMat, n);
+        var dm2 = new THREE.Object3D();
+        for(i=0;i<n;i++){
+          dm2.position.set(fd.seatPos[i*3], fd.seatPos[i*3+1], fd.seatPos[i*3+2]);
+          dm2.rotation.set(0, fd.seatRot[i], 0);
+          dm2.scale.set(1,1,1);
+          dm2.updateMatrix(); sm.setMatrixAt(i, dm2.matrix);
+        }
+        sm.instanceMatrix.needsUpdate = true;
+        var c0 = new THREE.Color(0x4A4F57);
+        for(i=0;i<n;i++) sm.setColorAt(i, c0);
+        sm.instanceColor.needsUpdate = true;
+        sm.frustumCulled = false;
+        scene.add(sm); fd.seatMesh = sm;
+      }
+      scene.add(fd.extras);
+    });
+  })();
+
+  // ---- Lightweight InstancedMesh crowd (toggle 0 / 50 / 85%) ----
+  var crowdBodyGeo = mergeGeoms([
+    {geo:new THREE.CylinderGeometry(0.185,0.145,0.55,6), matrix:M4(0,0.775,0), color:[1,1,1]}
+  ]);
+  var crowdBodyMat = new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.82, metalness:0.02});
+  var crowdHeadGeo = new THREE.SphereGeometry(0.115, 6, 4);
+  crowdHeadGeo.translate(0, 1.155, 0);
+  var crowdHeadMat = new THREE.MeshStandardMaterial({color:0xC49A74, roughness:0.80});
+
+  (function buildCrowd(){
+    var palette = [0x1C2431,0x1C2431,0x1C2431,0x20242B,0x20242B,0x6EBFE8,0x6EBFE8,0xD8DEE6,0xD8DEE6,0x6B7480,0xB33A3A,0x2E5A8A];
+    FLOORS.forEach(function(f){
+      var fd = floorData[f];
+      var n = fd.seatZone.length;
+      fd.crowdMax = n;
+      if(!n) return;
+      var rnd = mulberry32(555 + f*97);
+      var order = [];
+      for(var i=0;i<n;i++) order.push(i);
+      for(var i2=n-1;i2>0;i2--){ var j=Math.floor(rnd()*(i2+1)); var tmp=order[i2]; order[i2]=order[j]; order[j]=tmp; }
+      fd.crowdOrder = order;
+      var bMesh = new THREE.InstancedMesh(crowdBodyGeo, crowdBodyMat, n);
+      var hMesh = new THREE.InstancedMesh(crowdHeadGeo, crowdHeadMat, n);
+      var dm = new THREE.Object3D(), col = new THREE.Color();
+      for(var k=0;k<n;k++){
+        var rec = fd.seatRecs[order[k]];
+        dm.position.set(rec.x, rec.y, rec.z);
+        dm.rotation.set(0, rec.rotY, 0);
+        dm.scale.set(1,1,1);
+        dm.updateMatrix();
+        bMesh.setMatrixAt(k, dm.matrix);
+        hMesh.setMatrixAt(k, dm.matrix);
+        col.setHex(palette[Math.floor(rnd()*palette.length)]);
+        col.multiplyScalar(0.82 + rnd()*0.30);
+        bMesh.setColorAt(k, col);
+      }
+      bMesh.instanceMatrix.needsUpdate = true;
+      hMesh.instanceMatrix.needsUpdate = true;
+      bMesh.instanceColor.needsUpdate = true;
+      bMesh.frustumCulled = false;
+      hMesh.frustumCulled = false;
+      bMesh.count = 0; hMesh.count = 0;
+      scene.add(bMesh); scene.add(hMesh);
+      fd.crowdBodies = bMesh; fd.crowdHeads = hMesh;
+    });
+  })();
+
+  function applyCrowd(){
+    var pct = state.crowdPct;
+    FLOORS.forEach(function(f){
+      var fd = floorData[f];
+      if(!fd.crowdBodies) return;
+      var n = Math.round(fd.crowdMax * pct / 100);
+      fd.crowdBodies.count = n; fd.crowdHeads.count = n;
+      var show = (state.floor==="all" || String(f)===state.floor) && n>0;
+      fd.crowdBodies.visible = show; fd.crowdHeads.visible = show;
+    });
+    var cb = document.getElementById("crowdBtn");
+    if(cb){
+      cb.textContent = pct===0 ? "관중 없음" : ("관중 " + pct + "%");
+      cb.classList.toggle("active", pct>0);
+    }
+  }
+
+  // ==================================================================
+  // 7. PERIMETER — skirts, scrolling LED ribbon, glass balustrades,
+  //    gates, sponsor fascia boards, court-side LED ad ribbon
+  // ==================================================================
+  var per2 = [[-24.85,-13.2],[-19.9,-18.15],[19.9,-18.15],[24.85,-13.2],[24.85,13.2],[19.9,18.15],[-19.9,18.15],[-24.85,13.2]];
+  var per3 = [[-29.1,-17.5],[-24.15,-22.45],[24.15,-22.45],[29.1,-17.5],[29.1,17.5],[24.15,22.45],[-24.15,22.45],[-29.1,17.5]];
+
+  function bandGeometry(points, y0, y1){
+    var pos=[], uv=[], us=[0], dist=0, n=points.length, i;
+    for(i=1;i<=n;i++){
+      var a=points[i-1], b=points[i%n];
+      dist += Math.hypot(b[0]-a[0], b[1]-a[1]);
+      us.push(dist);
+    }
+    for(i=0;i<n;i++){
+      var p0=points[i], p1=points[(i+1)%n];
+      var u0=us[i]/dist, u1=us[i+1]/dist;
+      pos.push(p0[0],y0,p0[1], p1[0],y0,p1[1], p1[0],y1,p1[1],  p0[0],y0,p0[1], p1[0],y1,p1[1], p0[0],y1,p0[1]);
+      uv.push(u0,0, u1,0, u1,1,  u0,0, u1,1, u0,1);
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    return { geo:geo, total:dist };
+  }
+
+  var ribTex = makeRibbonTex();
+  var ribTile = 16; // metres per texture tile
+  var adTex = makeAdBoardTex();
+  (function buildPerimeter(){
+    var skirtMat = new THREE.MeshStandardMaterial({color:0x1A2230, roughness:0.85, metalness:0.05, side:THREE.DoubleSide});
+    var glassMat = new THREE.MeshPhysicalMaterial({color:0xCFEAFF, transparent:true, opacity:0.17, roughness:0.07, metalness:0.0, side:THREE.DoubleSide, depthWrite:false, emissive:0x214A73, emissiveIntensity:0.35});
+    var alumMat = new THREE.MeshStandardMaterial({color:0xD5DDE8, roughness:0.30, metalness:0.6, side:THREE.DoubleSide});
+
+    // 2F LED ribbon / trim / glass / rail (open cutaway — no opaque wall below)
+    var b = bandGeometry(per2, 4.60, 5.44);
+    ribTex.wrapS = THREE.RepeatWrapping;
+    ribTex.repeat.x = b.total / ribTile;
+    var ribMesh = new THREE.Mesh(b.geo, new THREE.MeshBasicMaterial({map:ribTex, toneMapped:false, side:THREE.DoubleSide, fog:false}));
+    scene.add(ribMesh);
+
+    b = bandGeometry(per2, 5.44, 5.52);
+    scene.add(new THREE.Mesh(b.geo, alumMat));
+
+    b = bandGeometry(per2, 5.52, 6.95);
+    scene.add(new THREE.Mesh(b.geo, glassMat));
+
+    b = bandGeometry(per2, 6.95, 7.07);
+    scene.add(new THREE.Mesh(b.geo, alumMat));
+
+    // 3F front fascia band (carries sponsor boards; compact so the bowl stays visible)
+    b = bandGeometry(per3, 7.45, 8.65);
+    scene.add(new THREE.Mesh(b.geo, skirtMat));
+
+    b = bandGeometry(per3, 8.65, 10.15);
+    scene.add(new THREE.Mesh(b.geo, glassMat));
+
+    b = bandGeometry(per3, 10.15, 10.27);
+    scene.add(new THREE.Mesh(b.geo, alumMat));
+
+    // Entry gates (vomitories) 1·2·3·8·9·10
+    var gates = [
+      { n:"10", sp:"SONO 소노홀딩스", x:-8.5,  z:-18.06, ry:0 },
+      { n:"1",  sp:"트리니티항공",  x:8.5,   z:-18.06, ry:0 },
+      { n:"9",  sp:"",            x:-24.76, z:-8.5,  ry:Math.PI/2 },
+      { n:"2",  sp:"",            x:24.76,  z:-8.5,  ry:-Math.PI/2 },
+      { n:"3",  sp:"SPYDER",      x:24.76,  z:8.5,   ry:-Math.PI/2 },
+      { n:"8",  sp:"일산백병원",     x:-24.76, z:8.5,   ry:Math.PI/2 }
+    ];
+    gates.forEach(function(gt){
+      var mat = new THREE.MeshBasicMaterial({map:makeGateTex(gt.n, gt.sp), toneMapped:false, fog:false});
+      var pl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.95), mat);
+      pl.position.set(gt.x, 6.40, gt.z); pl.rotation.y = gt.ry;
+      scene.add(pl);
+      var nx = Math.sin(gt.ry), nz = Math.cos(gt.ry);
+      var back = new THREE.Mesh(new THREE.BoxGeometry(3.55, 2.05, 0.10), new THREE.MeshStandardMaterial({color:0x070B12, roughness:0.9}));
+      back.position.set(gt.x - nx*0.07, 6.40, gt.z - nz*0.07);
+      back.rotation.y = gt.ry;
+      scene.add(back);
+    });
+
+    // 3F sponsor fascia boards
+    var sponsors = [
+      { t:"인제대학교 일산백병원", type:"light", x:-10.5, z:-22.39, ry:0, w:9.6 },
+      { t:"SONO SKY GUNNERS",   type:"sky",   x:0,     z:-22.39, ry:0, w:6.6 },
+      { t:"고양도시관리공사",     type:"white", x:10.5,  z:-22.39, ry:0, w:9.6 },
+      { t:"트리니티항공",        type:"navy",  x:-10.5, z:22.39,  ry:Math.PI, w:9.6 },
+      { t:"SONOSEASON 소노시즌", type:"dark",  x:10.5,  z:22.39,  ry:Math.PI, w:9.6 },
+      { t:"SPYDER",            type:"black", x:-29.03, z:-8, ry:Math.PI/2, w:9.2 },
+      { t:"SONO SKY GUNNERS",  type:"sky",   x:-29.03, z:8,  ry:Math.PI/2, w:8.4 },
+      { t:"인제대학교 일산백병원", type:"light", x:29.03, z:-8, ry:-Math.PI/2, w:9.6 },
+      { t:"고양도시관리공사",     type:"white", x:29.03, z:8,  ry:-Math.PI/2, w:9.6 }
+    ];
+    sponsors.forEach(function(sp){
+      var tex = makeFasciaTex(sp.t, sp.type);
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(sp.w, 1.0), new THREE.MeshBasicMaterial({map:tex, toneMapped:false, fog:false}));
+      m.position.set(sp.x, 8.05, sp.z);
+      m.rotation.y = sp.ry;
+      scene.add(m);
+      // thin mounting rail
+      var nx = Math.sin(sp.ry), nz = Math.cos(sp.ry);
+      var rail = new THREE.Mesh(new THREE.BoxGeometry(sp.w+0.3, 1.12, 0.06), new THREE.MeshStandardMaterial({color:0x0A0F18, roughness:0.7}));
+      rail.position.set(sp.x - nx*0.04, 8.05, sp.z - nz*0.04);
+      rail.rotation.y = sp.ry;
+      scene.add(rail);
+    });
+
+    // Court-side glowing LED ad ribbon behind the far sideline
+    adTex.repeat.x = 1;
+    var adW = 26.0, adH = 0.72;
+    var ad = new THREE.Mesh(new THREE.PlaneGeometry(adW, adH), new THREE.MeshBasicMaterial({map:adTex, toneMapped:false, fog:false}));
+    ad.position.set(0, 0.58, -8.66);
+    scene.add(ad);
+    var adBack = new THREE.Mesh(new THREE.BoxGeometry(adW+0.2, 0.84, 0.07), new THREE.MeshStandardMaterial({color:0x080C12, roughness:0.7}));
+    adBack.position.set(0, 0.56, -8.72);
+    scene.add(adBack);
+  })();
+
+  // ==================================================================
+  // 8. LANDMARKS — walls, Taegeukgi, banners, corner scoreboards,
+  //    jumbotron, roof trusses/skylights/light banks/player banners
+  // ==================================================================
+  var wallTex = makeWallTex();
+  var wallMat = new THREE.MeshStandardMaterial({map:wallTex, color:0xffffff, roughness:0.88, metalness:0.04});
+  function addWall(w,h,x,y,z,ry){
+    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), wallMat);
+    m.position.set(x,y,z); m.rotation.y=ry; scene.add(m); return m;
+  }
+  addWall(76, 15.4, 0, 16.3, -31.8, 0);
+  addWall(76, 15.4, 0, 16.3,  31.8, Math.PI);
+  addWall(63.6, 15.4, -37.5, 16.3, 0, Math.PI/2);
+  addWall(63.6, 15.4,  37.5, 16.3, 0, -Math.PI/2);
+
+  // Far wall landmark composition (Taegeukgi flanked by banners)
+  (function buildFarWallDecor(){
+    var ZF = -31.66;
+    var flag = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3.0), new THREE.MeshBasicMaterial({map:makeFlagTex(), toneMapped:false}));
+    flag.position.set(0, 18.15, ZF); scene.add(flag);
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(4.8, 3.2, 0.08), new THREE.MeshStandardMaterial({color:0x0A0F18, roughness:0.6}));
+    frame.position.set(0, 18.15, ZF-0.05); scene.add(frame);
+
+    function addBanner(tex, x, y, w, h, z, ry){
+      var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({map:tex, toneMapped:false}));
+      m.position.set(x,y,z); m.rotation.y=ry||0; scene.add(m);
+      var b=new THREE.Mesh(new THREE.BoxGeometry(w+0.1,h+0.1,0.06), new THREE.MeshStandardMaterial({color:0x080D15, roughness:0.6}));
+      b.position.set(x,y,(z||0)-0.04*(ry?1:1)); b.rotation.y=ry||0; scene.add(b);
+    }
+    addBanner(makeBannerTex("고양 소노 스카이거너스", "#0B2A54", "#164A8C", "#FFFFFF", "GOYANG SONO SKYGUNNERS"), -9.3, 18.0, 9.2, 1.8, ZF);
+    addBanner(makeBannerTex("KBL", "#F2F7FD", "#DCE9F7", "#155CA8", "KOREAN BASKETBALL LEAGUE"), -16.4, 18.0, 3.6, 1.8, ZF);
+    addBanner(makeBannerTex("SONO TRINITY", "#F4F8FC", "#DCE9F7", "#143A72", "TRINITY AIRWAYS"), 6.9, 18.0, 5.4, 1.8, ZF);
+    addBanner(makeBannerTex("SONO SKY GUNNERS", "#DDF1FF", "#AEDCFA", "#0F4C95", "" ), 12.5, 18.0, 5.0, 1.8, ZF);
+    addBanner(makeBannerTex("고양시", "#16263F", "#223C63", "#FFFFFF", "GOYANG CITY"), 17.7, 18.0, 3.4, 1.8, ZF);
+
+    // near wall (visible when orbiting behind)
+    var ZN = 31.66;
+    var nb1 = new THREE.Mesh(new THREE.PlaneGeometry(15.5, 2.3), new THREE.MeshBasicMaterial({map:makeBannerTex("GOYANG SONO ARENA", "#0C2A52", "#1B5BA8", "#FFFFFF", "고양 소노 아레나 · 2025-26 KBL"), toneMapped:false}));
+    nb1.position.set(0, 18.2, ZN); nb1.rotation.y = Math.PI; scene.add(nb1);
+    var nb2 = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.9), new THREE.MeshBasicMaterial({map:makeBannerTex("SONO SKYGUNNERS", "#DDF1FF", "#AEDCFA", "#0F4C95", ""), toneMapped:false}));
+    nb2.position.set(-13.5, 18.0, ZN); nb2.rotation.y = Math.PI; scene.add(nb2);
+    var nb3 = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 1.9), new THREE.MeshBasicMaterial({map:makeBannerTex("MERRY WINNERSMAS", "#B72562", "#4C2AA8", "#FFFFFF", ""), toneMapped:false}));
+    nb3.position.set(13.5, 18.0, ZN); nb3.rotation.y = Math.PI; scene.add(nb3);
+  })();
+
+  // 2 corner LED scoreboards (far-left / far-right corner gaps)
+  (function buildCornerScoreboards(){
+    var scoreTex = makeScoreboardTex();
+    var scrMat = new THREE.MeshBasicMaterial({map:scoreTex, toneMapped:false, fog:false});
+    [-1,1].forEach(function(sx){
+      var grp = new THREE.Group();
+      var scr = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.3), scrMat);
+      scr.position.z = 0.05; grp.add(scr);
+      var housing = new THREE.Mesh(new THREE.BoxGeometry(4.95, 2.65, 0.26), new THREE.MeshStandardMaterial({color:0x0B1018, roughness:0.65}));
+      housing.position.z = -0.10; grp.add(housing);
+      var cx = sx*23.6, cz = -25.6, cy = 14.7;
+      grp.position.set(cx, cy, cz);
+      grp.rotation.y = Math.atan2(-cx, -cz);
+      scene.add(grp);
+    });
+  })();
+
+  // Hanging 4-sided jumbotron + yellow ticker ring + steel rigging cables
+  var jumboGroup = new THREE.Group();
+  (function buildJumbotron(){
+    var JM_Y = 18.0;
+    var mainMat = new THREE.MeshBasicMaterial({map:makeJumboTex(), toneMapped:false, fog:false});
+    var sideMat = new THREE.MeshBasicMaterial({map:makeJumboSideTex(), toneMapped:false, fog:false});
+    var tickMat = new THREE.MeshBasicMaterial({map:makeTickerTex(), toneMapped:false, fog:false});
+    var darkMat = new THREE.MeshStandardMaterial({color:0x0A0F17, roughness:0.6, metalness:0.3});
+    var box = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.5, 6.6), [sideMat, sideMat, darkMat, darkMat, mainMat, mainMat]);
+    box.position.y = JM_Y; jumboGroup.add(box);
+    var topFrame = new THREE.Mesh(new THREE.BoxGeometry(7.05, 0.34, 7.05), darkMat);
+    topFrame.position.y = JM_Y + 1.92; jumboGroup.add(topFrame);
+    var botFrame = new THREE.Mesh(new THREE.BoxGeometry(7.05, 0.30, 7.05), darkMat);
+    botFrame.position.y = JM_Y - 1.90; jumboGroup.add(botFrame);
+    var ticker = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.52, 7.0), [tickMat, tickMat, darkMat, darkMat, tickMat, tickMat]);
+    ticker.position.y = JM_Y - 2.30; jumboGroup.add(ticker);
+    // cables to roof
+    var cparts = [];
+    [[-3,3],[-3,-3],[3,3],[3,-3]].forEach(function(cn){
+      var a = new THREE.Vector3(cn[0], JM_Y+2.08, cn[1]);
+      var b = new THREE.Vector3(cn[0]*1.35, 23.0, cn[1]*1.35);
+      var dv = b.clone().sub(a); var ln = dv.length(); dv.normalize();
+      var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), dv);
+      var m = new THREE.Matrix4(); m.compose(a.clone().lerp(b,0.5), q, new THREE.Vector3(0.045, ln, 0.045));
+      cparts.push({ geo:new THREE.CylinderGeometry(1,1,1,5), matrix:m, color:[0.25,0.28,0.34] });
+    });
+    var cables = new THREE.Mesh(mergeGeoms(cparts), new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.5, metalness:0.5}));
+    jumboGroup.add(cables);
+    scene.add(jumboGroup);
+  })();
+
+  // Roof group: white arched steel trusses, blue skylights, linear LED banks, player banners
+  var roofGroup = new THREE.Group();
+  (function buildRoof(){
+    var trussMat = new THREE.MeshStandardMaterial({color:0xE3EAF3, roughness:0.40, metalness:0.35});
+    function archY(z){ return 17.6 + 5.2*Math.cos((z/30)*Math.PI/2); }
+    var parts = [];
+    var archXs = [-28,-21,-14,-7,0,7,14,21,28];
+    archXs.forEach(function(tx){
+      var pts=[];
+      for(var i=0;i<=16;i++){
+        var z=-30 + 60*(i/16);
+        pts.push(new THREE.Vector3(tx, archY(z), z));
+      }
+      var curve = new THREE.CatmullRomCurve3(pts);
+      parts.push({ geo:new THREE.TubeGeometry(curve, 20, 0.17, 5, false), matrix:new THREE.Matrix4(), color:[1,1,1] });
+    });
+    // longitudinal purlins
+    [-24,-18,-12,-6,0,6,12,18,24].forEach(function(pz){
+      var y = archY(pz) - 0.10;
+      parts.push({ geo:new THREE.CylinderGeometry(0.085,0.085,56,5), matrix:M4(0,y,pz,0,0,Math.PI/2), color:[1,1,1] });
+    });
+    var truss = new THREE.Mesh(mergeGeoms(parts), trussMat);
+    roofGroup.add(truss);
+
+    // blue-tinted skylight strips
+    var skyMat = new THREE.MeshBasicMaterial({color:0x5C9DE0, transparent:true, opacity:0.30, side:THREE.DoubleSide, depthWrite:false, fog:false});
+    [-21,-7,7,21].forEach(function(sx){
+      var pos=[], idx=[];
+      var segs=14, w=1.5;
+      for(var i=0;i<=segs;i++){
+        var z=-27 + 54*(i/segs);
+        var y=archY(z)+0.35;
+        pos.push(sx-w, y, z, sx+w, y, z);
+        if(i<segs){ var a=i*2; idx.push(a,a+1,a+2, a+1,a+3,a+2); }
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      roofGroup.add(new THREE.Mesh(geo, skyMat));
+    });
+
+    // linear LED light banks under roof
+    var lparts=[];
+    [-16,-6,6,16].forEach(function(lz){
+      var y = archY(lz) - 0.85;
+      for(var lx=-24; lx<=24; lx+=4){
+        lparts.push({ geo:new THREE.BoxGeometry(2.2,0.10,0.22), matrix:M4(lx, y, lz), color:[1,1,1] });
+      }
+    });
+    var lights = new THREE.Mesh(mergeGeoms(lparts), new THREE.MeshBasicMaterial({color:0xF4F8FF, fog:false}));
+    roofGroup.add(lights);
+
+    // hanging speaker clusters
+    var spkParts=[];
+    [[-14,-12],[-4.7,-12],[4.7,-12],[14,-12],[-14,12],[-4.7,12],[4.7,12],[14,12]].forEach(function(sp){
+      spkParts.push({ geo:new THREE.BoxGeometry(0.9,0.55,0.7), matrix:M4(sp[0], 18.6, sp[1]), color:[0.06,0.07,0.09] });
+    });
+    roofGroup.add(new THREE.Mesh(mergeGeoms(spkParts), new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.6})));
+
+    // hanging player portrait banners (both sidelines + short ends)
+    var nums = ["00","0","1","2","3","4","5","6","7","8","9","10","11","12","13"];
+    var texCache = {};
+    function bannerTex(n){
+      if(!texCache[n]) texCache[n] = makePlayerBannerTex(n);
+      return texCache[n];
+    }
+    for(var i2=0;i2<15;i2++){
+      var bx = -17.5 + i2*2.5;
+      var nm = nums[i2];
+      var mat = new THREE.MeshBasicMaterial({map:bannerTex(nm), side:THREE.DoubleSide, toneMapped:false});
+      var bf = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 3.0), mat);
+      bf.position.set(bx, 17.0, -22.5); roofGroup.add(bf);
+      var bn = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 3.0), mat);
+      bn.position.set(bx, 17.0, 22.5); bn.rotation.y = Math.PI; roofGroup.add(bn);
+    }
+    var endNums = ["21","24","31","44","55"];
+    for(var e2=0;e2<5;e2++){
+      var bz = -10 + e2*5;
+      var matL = new THREE.MeshBasicMaterial({map:bannerTex(endNums[e2]), side:THREE.DoubleSide, toneMapped:false});
+      var bl = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 3.0), matL);
+      bl.position.set(-30.2, 17.0, bz); bl.rotation.y = Math.PI/2; roofGroup.add(bl);
+      var matR = new THREE.MeshBasicMaterial({map:bannerTex(endNums[4-e2]), side:THREE.DoubleSide, toneMapped:false});
+      var br = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 3.0), matR);
+      br.position.set(30.2, 17.0, bz); br.rotation.y = -Math.PI/2; roofGroup.add(br);
+    }
+    scene.add(roofGroup);
+  })();
+
+  // ==================================================================
+  // 9. LIVE 3D BASKETBALL GAME — 5 home + 5 away + 2 refs + ball
+  // ==================================================================
+  var gameGroup = new THREE.Group();
+  scene.add(gameGroup);
+  var homePlayers=[], awayPlayers=[], refs=[], ballMesh=null;
+  var HOME_SPOTS = [[-2.2,0],[1.0,-5.0],[1.0,5.0],[6.5,-6.0],[5.5,3.2]];
+  (function buildGame(){
+    function playerGeo(jersey, shorts){
+      var skin=[0.78,0.57,0.42], shoe=[0.93,0.94,0.96], sock=[0.92,0.93,0.95], hair=[0.12,0.10,0.09];
+      var parts=[
+        {geo:new THREE.CylinderGeometry(0.07,0.06,0.60,7), matrix:M4(-0.11,0.42,0), color:skin},
+        {geo:new THREE.CylinderGeometry(0.07,0.06,0.60,7), matrix:M4(0.11,0.42,0), color:skin},
+        {geo:new THREE.CylinderGeometry(0.062,0.055,0.18,7), matrix:M4(-0.11,0.22,0), color:sock},
+        {geo:new THREE.CylinderGeometry(0.062,0.055,0.18,7), matrix:M4(0.11,0.22,0), color:sock},
+        {geo:new THREE.BoxGeometry(0.13,0.09,0.24), matrix:M4(-0.11,0.055,0.03), color:shoe},
+        {geo:new THREE.BoxGeometry(0.13,0.09,0.24), matrix:M4(0.11,0.055,0.03), color:shoe},
+        {geo:new THREE.BoxGeometry(0.38,0.34,0.26), matrix:M4(0,0.83,0), color:shorts},
+        {geo:new THREE.CylinderGeometry(0.21,0.17,0.56,9), matrix:M4(0,1.27,0,0,0,0,1.08,1,0.66), color:jersey},
+        {geo:new THREE.SphereGeometry(0.115,7,5), matrix:M4(-0.24,1.50,0), color:jersey},
+        {geo:new THREE.SphereGeometry(0.115,7,5), matrix:M4(0.24,1.50,0), color:jersey},
+        {geo:new THREE.CylinderGeometry(0.05,0.042,0.54,6), matrix:M4(-0.30,1.22,0.02,0,0,0.15), color:skin},
+        {geo:new THREE.CylinderGeometry(0.05,0.042,0.54,6), matrix:M4(0.30,1.22,0.02,0,0,-0.15), color:skin},
+        {geo:new THREE.CylinderGeometry(0.055,0.06,0.10,6), matrix:M4(0,1.58,0), color:skin},
+        {geo:new THREE.SphereGeometry(0.13,9,7), matrix:M4(0,1.72,0), color:skin},
+        {geo:new THREE.SphereGeometry(0.135,9,6,0,Math.PI*2,0,Math.PI*0.55), matrix:M4(0,1.735,-0.02), color:hair}
+      ];
+      return mergeGeoms(parts);
+    }
+    var pMat = new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.72, metalness:0.02});
+    var homeGeo = playerGeo([0.36,0.76,0.95], [0.07,0.14,0.26]);
+    var awayGeo = playerGeo([0.86,0.21,0.23], [0.94,0.95,0.97]);
+    var refGeo  = playerGeo([0.22,0.24,0.28], [0.09,0.10,0.12]);
+    for(var i=0;i<5;i++){
+      var hp=new THREE.Mesh(homeGeo, pMat);
+      hp.position.set(HOME_SPOTS[i][0], 0, HOME_SPOTS[i][1]);
+      hp.rotation.y=Math.PI/2;
+      gameGroup.add(hp); homePlayers.push(hp);
+      var ap=new THREE.Mesh(awayGeo, pMat);
+      ap.position.set(HOME_SPOTS[i][0]+1.2, 0, HOME_SPOTS[i][1]*0.82);
+      ap.rotation.y=-Math.PI/2;
+      gameGroup.add(ap); awayPlayers.push(ap);
+    }
+    for(var r=0;r<2;r++){
+      var rf=new THREE.Mesh(refGeo, pMat);
+      rf.position.set(r===0?-3:2, 0, r===0?-5.9:5.9);
+      gameGroup.add(rf); refs.push(rf);
+    }
+    var bMat = new THREE.MeshStandardMaterial({map:makeBallTex(), roughness:0.55, metalness:0.05, emissive:0x2A1000, emissiveIntensity:0.25});
+    ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), bMat);
+    ballMesh.position.set(-2.2, 0.8, 0);
+    gameGroup.add(ballMesh);
+  })();
+
+  var gameT = 0;
+  function updateGame(dt){
+    gameT += dt;
+    var t = gameT;
+    var T = 11.0, tt = ((t % T) + T) % T;
+    var k = 1 - Math.exp(-dt*3.6);
+    // players
+    for(var i=0;i<5;i++){
+      var hp = homePlayers[i];
+      var tx = HOME_SPOTS[i][0] + Math.sin(t*0.9 + i*1.7)*0.45;
+      var tz = HOME_SPOTS[i][1] + Math.cos(t*0.7 + i*2.1)*0.35;
+      if(i===4) tx += Math.sin(t*0.5)*0.45;
+      hp.position.x += (tx - hp.position.x)*k;
+      hp.position.z += (tz - hp.position.z)*k;
+      hp.position.y = Math.abs(Math.sin(t*7 + i))*0.035;
+      hp.rotation.y = Math.PI/2 + Math.sin(t*1.4 + i)*0.18;
+
+      var ap = awayPlayers[i];
+      ap.position.x += ((hp.position.x + 1.15) - ap.position.x)*k;
+      ap.position.z += ((hp.position.z*0.82) - ap.position.z)*k;
+      ap.position.y = Math.abs(Math.sin(t*7.5 + i*1.3))*0.045;
+      ap.rotation.y = -Math.PI/2 + Math.sin(t*1.1 + i)*0.2;
+    }
+    // refs sweep slowly
+    refs[0].position.set(-3 + Math.sin(t*0.33)*6.0, 0, -5.9 + Math.cos(t*0.27)*0.5);
+    refs[1].position.set(2 + Math.cos(t*0.29)*6.5, 0, 5.9 + Math.sin(t*0.31)*0.5);
+    refs[0].rotation.y = Math.atan2(ballMesh.position.x - refs[0].position.x, ballMesh.position.z - refs[0].position.z);
+    refs[1].rotation.y = Math.atan2(ballMesh.position.x - refs[1].position.x, ballMesh.position.z - refs[1].position.z);
+
+    // ball timeline
+    var P = homePlayers;
+    var bx=0, by=0, bz=0;
+    function drib(pl, tm){
+      bx = pl.position.x + 0.26;
+      bz = pl.position.z + 0.22;
+      by = 0.16 + Math.abs(Math.sin(tm*Math.PI*4))*0.85;
+    }
+    function pass(tm, t0, t1, from, to, peak){
+      var u = (tm - t0)/(t1 - t0);
+      var sx = from.position.x + 0.25, sy = 1.30, sz = from.position.z + 0.2;
+      var ex = to.position.x + 0.15, ey = 1.30, ez = to.position.z + 0.1;
+      bx = sx + (ex - sx)*u;
+      bz = sz + (ez - sz)*u;
+      by = sy + (ey - sy)*u + Math.sin(Math.PI*u)*peak;
+    }
+    if(tt < 1.6){ drib(P[0], tt); }
+    else if(tt < 2.0){ pass(tt, 1.6, 2.0, P[0], P[1], 1.1); }
+    else if(tt < 3.3){ drib(P[1], tt); }
+    else if(tt < 3.7){ pass(tt, 3.3, 3.7, P[1], P[2], 1.1); }
+    else if(tt < 5.0){ drib(P[2], tt); }
+    else if(tt < 5.4){ pass(tt, 5.0, 5.4, P[2], P[3], 1.0); }
+    else if(tt < 6.7){ drib(P[3], tt); }
+    else if(tt < 7.1){ pass(tt, 6.7, 7.1, P[3], P[4], 1.0); }
+    else if(tt < 8.4){ drib(P[4], tt); }
+    else if(tt < 9.3){
+      var u1 = (tt - 8.4)/0.9;
+      var sx1 = P[4].position.x + 0.25, sy1 = 1.35, sz1 = P[4].position.z + 0.2;
+      var ex1 = 12.36, ey1 = 3.12, ez1 = 0;
+      bx = sx1 + (ex1 - sx1)*u1;
+      bz = sz1 + (ez1 - sz1)*u1;
+      by = (1-u1)*(1-u1)*sy1 + 2*u1*(1-u1)*5.6 + u1*u1*ey1;
+    }
+    else if(tt < 9.7){
+      var u2 = (tt - 9.3)/0.4;
+      bx = 12.36; bz = 0; by = 3.05 - u2*0.62;
+    }
+    else if(tt < 10.4){
+      var u3 = (tt - 9.7)/0.7;
+      var sx3 = 12.2, sy3 = 1.2, sz3 = 0.9;
+      var ex3 = P[0].position.x - 0.25, ey3 = 1.3, ez3 = P[0].position.z + 0.15;
+      bx = sx3 + (ex3 - sx3)*u3;
+      bz = sz3 + (ez3 - sz3)*u3;
+      by = sy3 + (ey3 - sy3)*u3 + Math.sin(Math.PI*u3)*0.55;
+    }
+    else { drib(P[0], tt); }
+    ballMesh.position.set(bx, by, bz);
+    ballMesh.rotation.x -= dt*9;
+    ballMesh.rotation.z += dt*2;
+  }
+
+  // ==================================================================
+  // 10. UI, COLORS & SEAT VIEW LOGIC
+  // ==================================================================
+  var seatHud = document.getElementById("seatHud"), seatHudLabel = document.getElementById("seatHudLabel");
+  var hintChip = document.getElementById("hintChip"), rowBar = document.getElementById("rowBar");
+  var rowRange = document.getElementById("rowRange"), rowLabel = document.getElementById("rowLabel");
+  var standBtn = document.getElementById("standBtn"), spinBtn = document.getElementById("spinBtn"), colorBtn = document.getElementById("colorBtn");
+
+  var _col = new THREE.Color();
+  function seatBaseHex(zi){
+    if(zi < 0) return 0x4A4F57;
+    var z = ZONES[zi];
+    if(z.id === state.selected) return 0x5EC5FF;
+    if(state.compare && z.id === state.compare) return 0xFF7F4C;
+    if(state.colorByTier) return TIERS[z.tier].color;
+    return STYLE_HEX[z._style];
+  }
+  function refreshColors(){
+    FLOORS.forEach(function(f){
+      var fd = floorData[f];
+      if(fd.seatMesh && fd.seatMesh.instanceColor){
+        var n = fd.seatZone.length, i;
+        for(i=0;i<n;i++){
+          _col.setHex(seatBaseHex(fd.seatZone[i]));
+          var v = fd.seatVar[i];
+          _col.r = Math.min(1, _col.r*v);
+          _col.g = Math.min(1, _col.g*v);
+          _col.b = Math.min(1, _col.b*v);
+          fd.seatMesh.setColorAt(i, _col);
+        }
+        fd.seatMesh.instanceColor.needsUpdate = true;
+      }
+      var show = (state.floor === "all" || String(f) === state.floor);
+      if(fd.seatMesh) fd.seatMesh.visible = show;
+      if(fd.stepsMesh) fd.stepsMesh.visible = show;
+      if(fd.railsMesh) fd.railsMesh.visible = show;
+      fd.extras.visible = show;
+      if(fd.crowdBodies){
+        var cshow = show && state.crowdPct > 0;
+        fd.crowdBodies.visible = cshow;
+        fd.crowdHeads.visible = cshow;
+      }
+    });
+  }
+
+  function getSeatEye(z, row){
+    zoneBasis(z);
+    var stepH = (z.y1 - z.y0)/z.rows;
+    var stepD = z._depth/z.rows;
+    var r = Math.max(0, Math.min(z.rows - 1, row - 1));
+    var yT = z.y0 + (r + 1)*stepH;
+    var v = (z.tier === "S") ? (r*stepD + stepD*0.72) : ((r + 0.55)*stepD);
+    var cols = z.cols || Math.max(4, Math.min(13, Math.round(z._span/0.54)));
+    var spacing = (z._span - 0.4)/cols;
+    var u = state.seatOff * spacing;
+    var maxU = z._span/2 - 0.35;
+    if(u > maxU) u = maxU;
+    if(u < -maxU) u = -maxU;
+    return localToWorld(z, u, v, yT + EYE_H + (state.standing ? 0.42 : 0));
+  }
+
+  function renderPanel(){
+    var z = byId[state.selected], t = TIERS[z.tier];
+    document.getElementById("zBadge").textContent = z.badge;
+    document.getElementById("zName").textContent = z.name;
+    document.getElementById("zCat").textContent = t.label + " · 약 " + z.seats + "석 · " + z.rows + "열";
+    document.getElementById("pWeekday").textContent = won(t.wd);
+    document.getElementById("pWeekdaySub").textContent = "현장 " + won(t.wdOff) + (t.jr ? (" · " + t.jr.split("/")[0]) : "");
+    document.getElementById("pWeekend").textContent = won(t.we);
+    document.getElementById("pWeekendSub").textContent = "현장 " + won(t.weOff);
+    document.getElementById("mDist").textContent = z.dist;
+    document.getElementById("mEye").textContent = z.eye;
+    document.getElementById("mOcc").textContent = z.occ;
+    document.getElementById("zTip").innerHTML = "<b>관람 팁</b> " + z.tip;
+
+    var fb = document.getElementById("favBtn");
+    var fav = isFav(z.id);
+    fb.textContent = fav ? "★" : "☆";
+    fb.classList.toggle("active", fav);
+
+    var sb = document.getElementById("sitBtn");
+    if(state.mode === "seat"){ sb.textContent = "전체뷰로 돌아가기"; sb.classList.add("gold"); }
+    else { sb.textContent = "이 자리에 앉아서 보기"; sb.classList.remove("gold"); }
+
+    var cb = document.getElementById("cmpBtn");
+    cb.classList.toggle("active", !!state.compare && state.compare !== state.selected);
+    cb.textContent = (state.compare && state.compare !== state.selected) ? "비교 중" : "+ 비교";
+
+    rowRange.max = z.rows;
+    if(state.row > z.rows) state.row = z.rows;
+    if(state.row < 1) state.row = 1;
+    rowRange.value = state.row;
+    var seatTxt = state.seatOff === 0 ? "중앙" : (state.seatOff < 0 ? ("왼쪽 " + Math.abs(state.seatOff)) : ("오른쪽 " + state.seatOff));
+    rowLabel.textContent = state.row + "열";
+    seatHudLabel.textContent = z.id + " · " + state.row + "열 (" + seatTxt + ")";
+    document.querySelectorAll(".preset").forEach(function(el){ el.classList.toggle("active", el.dataset.id === state.selected); });
+
+    var cc = document.getElementById("cmpCard");
+    if(state.compare && state.compare !== state.selected){
+      var a = byId[state.selected], b = byId[state.compare];
+      cc.classList.add("show");
+      document.getElementById("cmpTable").innerHTML =
+        "<tr><th>항목</th><th>" + a.id + "</th><th>" + b.id + "</th></tr>" +
+        "<tr><td>주말 가격</td><td>" + won(TIERS[a.tier].we) + "</td><td>" + won(TIERS[b.tier].we) + "</td></tr>" +
+        "<tr><td>코트 거리</td><td>" + a.dist + "</td><td>" + b.dist + "</td></tr>" +
+        "<tr><td>눈높이</td><td>" + a.eye + "</td><td>" + b.eye + "</td></tr>" +
+        "<tr><td>착석 가림</td><td>" + a.occ + "</td><td>" + b.occ + "</td></tr>";
+    } else {
+      cc.classList.remove("show");
+    }
+
+    document.querySelector("#priceTable tbody").innerHTML = Object.keys(TIERS).map(function(k){
+      var v = TIERS[k];
+      return "<tr class=\"" + (k === z.tier ? "sel" : "") + "\"><td>" + v.label + "</td><td>" + won(v.wd) + "</td><td>" + won(v.we) + "</td></tr>";
+    }).join("");
+
+    refreshColors();
+  }
+
+  function updateModeButtons(){
+    document.querySelectorAll("[data-mode]").forEach(function(b){ b.classList.toggle("active", b.dataset.mode === state.mode); });
+    document.querySelectorAll("[data-floor]").forEach(function(b){ b.classList.toggle("active", b.dataset.floor === state.floor); });
+    spinBtn.classList.toggle("active", state.spin);
+    colorBtn.classList.toggle("active", state.colorByTier);
+    seatHud.classList.toggle("show", state.mode === "seat");
+    rowBar.classList.toggle("show", state.mode === "seat");
+    standBtn.classList.toggle("active", state.standing);
+    standBtn.textContent = state.standing ? "착석" : "기립";
+    hintChip.textContent = state.mode === "seat"
+      ? "드래그로 둘러보기 · 반대쪽 구역을 탭하면 그 자리로 날아가요"
+      : "드래그로 회전 · 두 손가락 확대 · 구역 탭으로 선택";
+  }
+
+  function setMode(m){
+    state.mode = m;
+    if(m === "orbit"){
+      state.targetDist = defaultDist();
+      state.targetPitch = Math.max(0.62, minOrbitPitch(state.targetDist));
+    } else if(m === "top"){
+      state.targetPitch = 1.45;
+      state.targetDist = defaultDist()*1.05;
+      state.spin = false;
+    } else if(m === "seat"){
+      state.spin = false;
+      state.seatYawOff = 0; state.seatPitchOff = 0; state.seatOff = 0;
+      var z = byId[state.selected];
+      state.row = Math.min(z.rows, Math.max(1, Math.ceil(z.rows*0.5)));
+    }
+    updateModeButtons();
+    renderPanel();
+  }
+
+  function selectZone(id, fly){
+    if(!byId[id]) return;
+    state.selected = id;
+    state.seatOff = 0;
+    state.seatYawOff = 0; state.seatPitchOff = 0;
+    var z = byId[id];
+    state.row = Math.min(z.rows, Math.max(1, Math.ceil(z.rows*0.5)));
+    if(fly && state.mode !== "seat"){
+      state.mode = "seat";
+      state.spin = false;
+      updateModeButtons();
+    }
+    renderPanel();
+  }
+
+  document.querySelectorAll("[data-mode]").forEach(function(b){
+    b.addEventListener("click", function(){ setMode(b.dataset.mode); });
+  });
+  document.querySelectorAll("[data-floor]").forEach(function(b){
+    b.addEventListener("click", function(){
+      state.floor = b.dataset.floor;
+      updateModeButtons();
+      refreshColors();
+      applyCrowd();
+    });
+  });
+  colorBtn.addEventListener("click", function(){
+    state.colorByTier = !state.colorByTier;
+    updateModeButtons();
+    refreshColors();
+  });
+  var crowdBtn = document.getElementById("crowdBtn");
+  crowdBtn.addEventListener("click", function(){
+    var seq = [0, 50, 85];
+    var idx = seq.indexOf(state.crowdPct);
+    state.crowdPct = seq[(idx + 1) % seq.length];
+    refreshColors();
+    applyCrowd();
+  });
+  spinBtn.addEventListener("click", function(){
+    if(state.mode === "seat") setMode("orbit");
+    state.spin = !state.spin;
+    if(state.spin && state.mode === "top"){ state.targetDist = defaultDist(); state.targetPitch = 0.62; }
+    updateModeButtons();
+  });
+  document.getElementById("sitBtn").addEventListener("click", function(){
+    setMode(state.mode === "seat" ? "orbit" : "seat");
+  });
+  document.getElementById("favBtn").addEventListener("click", function(){
+    toggleFav(state.selected);
+    renderPanel();
+  });
+  document.getElementById("cmpBtn").addEventListener("click", function(){
+    if(state.compare && state.compare !== state.selected){ state.compare = null; }
+    else { state.compare = (state.selected === "R3") ? "E4" : "R3"; }
+    renderPanel();
+  });
+  document.getElementById("cmpClear").addEventListener("click", function(){
+    state.compare = null;
+    renderPanel();
+  });
+  document.querySelectorAll(".preset").forEach(function(el){
+    el.addEventListener("click", function(){ selectZone(el.dataset.id, true); });
+  });
+  document.getElementById("prevSeatBtn").addEventListener("click", function(){
+    state.seatOff = Math.max(-5, state.seatOff - 1);
+    renderPanel();
+  });
+  document.getElementById("nextSeatBtn").addEventListener("click", function(){
+    state.seatOff = Math.min(5, state.seatOff + 1);
+    renderPanel();
+  });
+  rowRange.addEventListener("input", function(){
+    state.row = parseInt(rowRange.value, 10) || 1;
+    renderPanel();
+  });
+  standBtn.addEventListener("click", function(){
+    state.standing = !state.standing;
+    updateModeButtons();
+  });
+  var panelEl = document.getElementById("panel"), sheetTxt = document.getElementById("sheetToggleTxt");
+  document.getElementById("sheetToggle").addEventListener("click", function(){
+    var collapsed = panelEl.classList.toggle("collapsed");
+    sheetTxt.textContent = collapsed ? "정보 보기" : "넓게 보기";
+    setTimeout(syncSize, 260);
+  });
+
+  // ==================================================================
+  // 11. RESIZE, PICKING, CONTROLS & ANIMATION LOOP
+  // ==================================================================
+  var W = 390, H = 500;
+  function syncSize(){
+    var r = stage.getBoundingClientRect();
+    if(r.width < 10 || r.height < 10) return;
+    W = r.width; H = r.height;
+    camera.aspect = W/H;
+    camera.updateProjectionMatrix();
+    renderer.setSize(W, H, false);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ov.width = Math.round(W*dpr);
+    ov.height = Math.round(H*dpr);
+    ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function defaultDist(){
+    var a = camera.aspect || 1;
+    return 58 + Math.max(0, 1.0 - a)*70;
+  }
+  // Open-cutaway guarantee: when the orbit camera is far outside the bowl, keep it steep
+  // enough that the near-side upper tiers never hide the court / benches.
+  function minOrbitPitch(dist){
+    var H = Math.max(6, dist*0.82);
+    var t = 0.80 - 10.0/H;
+    if(t < 0.08) t = 0.08;
+    return Math.atan(t);
+  }
+  window.addEventListener("resize", syncSize);
+  window.addEventListener("orientationchange", function(){ setTimeout(syncSize, 250); });
+  if(window.ResizeObserver){
+    try { new ResizeObserver(function(){ syncSize(); }).observe(stage); } catch(e){}
+  }
+
+  var curLook = new THREE.Vector3(0, 1.8, 0);
+  var raycaster = new THREE.Raycaster();
+  var ndc = new THREE.Vector2();
+  var eyeNow = new THREE.Vector3();
+
+  function pickZoneAt(clientX, clientY){
+    var r = canvas.getBoundingClientRect();
+    var nx = ((clientX - r.left)/r.width)*2 - 1;
+    var ny = -((clientY - r.top)/r.height)*2 + 1;
+    ndc.set(nx, ny);
+    raycaster.setFromCamera(ndc, camera);
+    var candidates = hitMeshes.filter(function(m){
+      var zz = byId[m.userData.zoneId];
+      if(state.floor !== "all" && String(zz.floor) !== state.floor) return false;
+      return true;
+    });
+    var hits = raycaster.intersectObjects(candidates, false);
+    for(var i=0;i<hits.length;i++){
+      var zid = hits[i].object.userData.zoneId;
+      if(zid === state.selected && state.mode === "seat") continue;
+      return zid;
+    }
+    // fallback: nearest projected label within 34px (easy tapping on mobile)
+    var best = null, bestD = 1e9;
+    for(var k=0;k<ZONES.length;k++){
+      var z = ZONES[k];
+      if(state.floor !== "all" && String(z.floor) !== state.floor) continue;
+      if(z.id === state.selected && state.mode === "seat") continue;
+      var p = z._anchor.clone().project(camera);
+      if(p.z < -1 || p.z > 1) continue;
+      var sx = (p.x*0.5 + 0.5)*r.width, sy = (-p.y*0.5 + 0.5)*r.height;
+      var d = Math.hypot(sx - (clientX - r.left), sy - (clientY - r.top));
+      if(d < bestD){ bestD = d; best = z.id; }
+    }
+    if(best && bestD < 34) return best;
+    return null;
+  }
+  function handlePick(id){
+    if(!id || !byId[id]) return;
+    if(state.mode === "seat"){
+      if(id !== state.selected) selectZone(id, true);
+    } else {
+      selectZone(id, false);
+    }
+  }
+
+  // Pointer controls: drag orbit/look, pinch zoom, tap pick
+  var ptrs = new Map();
+  var moved = 0, pinchDist = null;
+  canvas.addEventListener("pointerdown", function(e){
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(ptrs.size === 1) moved = 0;
+    if(ptrs.size === 2){
+      var a = Array.from(ptrs.values());
+      pinchDist = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    }
+  });
+  canvas.addEventListener("pointermove", function(e){
+    if(!ptrs.has(e.pointerId)) return;
+    var prev = ptrs.get(e.pointerId);
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    ptrs.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(ptrs.size === 2){
+      if(state.mode !== "seat"){
+        var arr = Array.from(ptrs.values());
+        var nd = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+        if(pinchDist){
+          state.targetDist = Math.max(20, Math.min(110, state.targetDist - (nd - pinchDist)*0.16));
+          if(state.mode === "orbit") state.targetPitch = Math.max(state.targetPitch, minOrbitPitch(state.targetDist));
+        }
+        pinchDist = nd;
+      }
+      moved += 10;
+      return;
+    }
+    moved += Math.hypot(dx, dy);
+      if(state.mode === "seat"){
+        state.seatYawOff -= dx*0.0052;
+        state.seatPitchOff = Math.max(-0.4, Math.min(0.4, state.seatPitchOff - dy*0.0036));
+      } else {
+        if(state.spin){ state.spin = false; updateModeButtons(); }
+        state.targetYaw -= dx*0.0062;
+        state.targetPitch = Math.max(minOrbitPitch(state.targetDist), Math.min(1.48, state.targetPitch + dy*0.0052));
+      }
+  });
+  function pointerUp(e){
+    var wasTap = (ptrs.size === 1 && moved < 9);
+    ptrs.delete(e.pointerId);
+    if(ptrs.size < 2) pinchDist = null;
+    if(wasTap){
+      handlePick(pickZoneAt(e.clientX, e.clientY));
+    }
+  }
+  canvas.addEventListener("pointerup", pointerUp);
+  canvas.addEventListener("pointercancel", function(e){
+    ptrs.delete(e.pointerId); pinchDist = null;
+  });
+  canvas.addEventListener("wheel", function(e){
+    if(state.mode === "seat") return;
+    e.preventDefault();
+    state.targetDist = Math.max(20, Math.min(110, state.targetDist + e.deltaY*0.05));
+    if(state.mode === "orbit") state.targetPitch = Math.max(state.targetPitch, minOrbitPitch(state.targetDist));
+  }, { passive:false });
+
+  // Overlay: zone labels & standing occlusion simulation
+  function drawLabels(){
+    ovCtx.save();
+    ovCtx.textAlign = "center";
+    ovCtx.textBaseline = "middle";
+    var _pv = drawLabels._pv || (drawLabels._pv = new THREE.Vector3());
+    for(var i=0;i<ZONES.length;i++){
+      var z = ZONES[i];
+      if(state.floor !== "all" && String(z.floor) !== state.floor) continue;
+      _pv.copy(z._anchor).project(camera);
+      var p = _pv;
+      if(p.z < -1 || p.z > 1) continue;
+      var sx = (p.x*0.5 + 0.5)*W, sy = (-p.y*0.5 + 0.5)*H;
+      if(sx < -30 || sx > W+30 || sy < -20 || sy > H+20) continue;
+      var isSel = (z.id === state.selected);
+      var isCmp = (state.compare && z.id === state.compare);
+      if(isSel){
+        ovCtx.font = "800 12px 'Barlow Condensed', Pretendard, sans-serif";
+        var tw = ovCtx.measureText(z.badge).width + 16;
+        ovCtx.fillStyle = "rgba(79,180,240,.94)";
+        rr(ovCtx, sx - tw/2, sy - 10, tw, 20, 10);
+        ovCtx.fill();
+        ovCtx.fillStyle = "#051423";
+        ovCtx.fillText(z.badge, sx, sy + 1);
+      } else {
+        ovCtx.font = "700 10px 'Barlow Condensed', Pretendard, sans-serif";
+        ovCtx.fillStyle = "rgba(4,8,15,.78)";
+        ovCtx.fillText(z.badge, sx + 0.8, sy + 1.2);
+        ovCtx.fillStyle = isCmp ? "#FFB089" : "rgba(255,255,255,.86)";
+        ovCtx.fillText(z.badge, sx, sy + 0.4);
+      }
+    }
+    ovCtx.restore();
+  }
+  function drawStanding(){
+    var z = byId[state.selected];
+    var a = z.floor >= 2 ? 0.40 : 0.78;
+    var baseH = z.floor >= 2 ? H*0.78 : H*0.56;
+    ovCtx.save();
+    ovCtx.fillStyle = "rgba(4,8,16," + a + ")";
+    for(var i=-2;i<=2;i++){
+      var hx = W*0.5 + i*W*0.20, hy = baseH + Math.abs(i)*10;
+      ovCtx.beginPath(); ovCtx.ellipse(hx, hy, W*0.050, H*0.060, 0, 0, Math.PI*2); ovCtx.fill();
+      ovCtx.beginPath(); ovCtx.ellipse(hx, hy + H*0.17, W*0.105, H*0.165, 0, 0, Math.PI*2); ovCtx.fill();
+    }
+    ovCtx.font = "700 11px Pretendard, sans-serif";
+    ovCtx.textAlign = "center";
+    ovCtx.fillStyle = "rgba(255,209,93,.95)";
+    ovCtx.fillText("기립 시 앞사람이 이렇게 가려요", W*0.5, baseH - H*0.09);
+    ovCtx.restore();
+  }
+
+  var lastNow = 0;
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(!lastNow) lastNow = now;
+    var dt = (now - lastNow)/1000;
+    lastNow = now;
+    if(!(dt > 0)) dt = 0.016;
+    if(dt > 0.05) dt = 0.05;
+
+    // scrolling LED fascia + court-side ad ribbon
+    ribTex.offset.x = (ribTex.offset.x + dt*(0.55/ribTile)) % 1;
+    adTex.offset.x = (adTex.offset.x + dt*0.35) % 1;
+
+    updateGame(dt);
+
+    var kOrbit = 1 - Math.exp(-dt*5.5);
+    var kSeat = 1 - Math.exp(-dt*4.0);
+    var roofOK = false, jumboOK = true;
+
+    if(state.mode === "seat"){
+      var z = byId[state.selected];
+      eyeNow.copy(getSeatEye(z, state.row));
+      zoneBasis(z);
+      var baseYaw = Math.atan2(z._c[0], z._c[1]) + state.seatYawOff;
+      var basePitch = Math.atan2(1.6 - eyeNow.y, Math.hypot(eyeNow.x, eyeNow.z)) + state.seatPitchOff;
+      basePitch = Math.max(-0.78, Math.min(0.50, basePitch));
+      var cp = Math.cos(basePitch);
+      var tgt = new THREE.Vector3(
+        eyeNow.x + Math.sin(baseYaw)*cp*26,
+        eyeNow.y + Math.sin(basePitch)*26,
+        eyeNow.z + Math.cos(baseYaw)*cp*26
+      );
+      camera.position.lerp(eyeNow, kSeat);
+      curLook.lerp(tgt, kSeat);
+      camera.lookAt(curLook);
+      roofOK = camera.position.y < 16.6;
+      jumboOK = eyeNow.y < 14.8;
+    } else {
+      if(state.spin && state.mode === "orbit") state.targetYaw += dt*0.16;
+      if(state.mode === "orbit") state.targetPitch = Math.max(state.targetPitch, minOrbitPitch(state.targetDist));
+      state.yaw += (state.targetYaw - state.yaw)*kOrbit;
+      state.pitch += (state.targetPitch - state.pitch)*kOrbit;
+      state.dist += (state.targetDist - state.dist)*kOrbit;
+      var goal = new THREE.Vector3(
+        Math.sin(state.yaw)*Math.cos(state.pitch)*state.dist,
+        Math.sin(state.pitch)*state.dist + 2.4,
+        Math.cos(state.yaw)*Math.cos(state.pitch)*state.dist
+      );
+      camera.position.lerp(goal, kOrbit);
+      curLook.lerp(new THREE.Vector3(0, 1.8, 0), kOrbit);
+      camera.lookAt(curLook);
+      roofOK = camera.position.y < 16.6 && state.pitch < 1.1;
+      jumboOK = state.pitch < 0.95;
+    }
+    roofGroup.visible = roofOK;
+    jumboGroup.visible = jumboOK;
+
+    renderer.render(scene, camera);
+
+    ovCtx.clearRect(0, 0, W, H);
+    if(state.mode !== "seat"){
+      drawLabels();
+    } else if(state.standing){
+      drawStanding();
+    }
+  }
+
+  // ==================================================================
+  // 12. INIT
+  // ==================================================================
+  syncSize();
+  state.dist = state.targetDist = defaultDist();
+  state.yaw = state.targetYaw = 0.62;
+  state.pitch = state.targetPitch = Math.max(0.62, minOrbitPitch(state.targetDist));
+  // place the camera at its initial orbit pose right away (no first-frame flash)
+  camera.position.set(
+    Math.sin(state.yaw)*Math.cos(state.pitch)*state.dist,
+    Math.sin(state.pitch)*state.dist + 2.4,
+    Math.cos(state.yaw)*Math.cos(state.pitch)*state.dist
+  );
+  curLook.set(0, 1.8, 0);
+  camera.lookAt(curLook);
+  renderPanel();
+  updateModeButtons();
+  applyCrowd();
+  refreshColors();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
