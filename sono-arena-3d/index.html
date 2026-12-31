@@ -366,7 +366,8 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
 
     <a class="book-link" href="https://skygunners.kbl.or.kr/ticket/regular">KBL 공식 예매 안내 열기 ↗</a>
     <p class="footnote">
-      • Three.js 실시간 WebGL로 4,500개 이상의 개별 입체 좌석 · 2048×1024 메이플 코트 · 하늘색 SONO 테이블석 · 유리 난간 · 스크롤 LED 띠전광판 · 협찬 보드 · 출입구 · 코너 전광판 · 태극기 · 4면 점보트론 · 아치형 화이트 철골 트러스 · 선수 배너를 구현했어요.<br>
+      • Three.js 실시간 WebGL로 5,700개 이상의 개별 입체 좌석 · 2048×1024 메이플 코트 · 하늘색 SONO 테이블석 · 유리 난간 · 스크롤 LED 띠전광판 · 협찬 보드 · 출입구 1~10 · GATE 1~4 · 코너 전광판 · 태극기 · 4면 점보트론 · 아치형 화이트 철골 트러스 · 선수 배너를 구현했어요.<br>
+      • 공식 좌석배치도 기준으로 2층 모서리는 45° 꿾인 코너 웨지, 3층 모서리는 라운딩 팬(fan) 좌석으로 이어지고, 홈·원정 벤치와 플로어석·S구역(응원석/테이블석) 위치를 맞췄어요.<br>
       • 코트 위에서는 소노(하늘색) 5명 vs 원정(빨강·흰색) 5명 + 심판 2명의 실시간 농구 애니메이션이 움직이고, 관중(0 / 50 / 85%)과 등급 색상을 버튼으로 바꿀 수 있어요.<br>
       • 실제 고양 소노 아레나 사진 11장의 색감·S구역 하늘색 테이블·엔드라인 위치·천장 구조·2층 띠전광판을 반영했습니다.<br>
       • 가격은 25-26시즌 KBL 공식 온라인 예매가 기준 참고치예요 (예매 오픈: 경기 7일 전 / 멤버십 8일 전, 1인 6매).
@@ -384,89 +385,101 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     showErr("Three.js 엔진을 불러오지 못했어요. 페이지를 새로 열어 주세요.");
     return;
   }
+  // Treat every hex colour as the sRGB colour it looks like (r149 legacy mode treats hex as raw linear,
+  // which washed the whole bowl out to pale silver-white).
+  if(THREE.ColorManagement) THREE.ColorManagement.legacyMode = false;
 
   // ==================================================================
   // 1. DATA — tiers, zones (photo-derived layout)
   // ==================================================================
+  // 등급 색상 toggle colours follow the official Goyang Sono Arena seating map
   var TIERS = {
-    FC:  { label:"플로어 중앙석",     wd:50000, wdOff:55000, we:55000, weOff:61000, real:0x58B4EB, color:0xE8A838 },
-    FE:  { label:"플로어 엔드라인석", wd:40000, wdOff:44000, we:44000, weOff:48000, real:0x60BAEE, color:0xDF8534 },
-    R:   { label:"R구역 프라임존",    wd:27000, wdOff:30000, we:30000, weOff:33000, real:0x4D535E, color:0x1CA0F2 },
-    S:   { label:"S구역 테이블석",    wd:20000, wdOff:22000, we:22000, weOff:24000, real:0x464D58, color:0x22B59A },
-    L2C: { label:"2층 중앙석",        wd:18000, wdOff:20000, we:20000, weOff:22000, real:0x535863, color:0x557CE2 },
-    L2G: { label:"2층 일반석",        wd:13000, wdOff:14000, we:14000, weOff:15000, real:0x535863, color:0x6D6CD6, jr:"주니어 6,000 / 7,000원" },
-    L3:  { label:"3층 일반석",        wd:11000, wdOff:12000, we:12000, weOff:13000, real:0x595F6A, color:0x7B8AA4, jr:"주니어 5,000 / 6,000원" }
+    FC:  { label:"플로어 중앙석",       wd:50000, wdOff:55000, we:55000, weOff:61000, real:0x58B4EB, color:0xE0423C },
+    FE:  { label:"플로어 엔드라인석",   wd:40000, wdOff:44000, we:44000, weOff:48000, real:0x60BAEE, color:0xF08A2E },
+    R:   { label:"R구역 프라임존",      wd:27000, wdOff:30000, we:30000, weOff:33000, real:0x4D535E, color:0x2E9B5C },
+    S:   { label:"S구역 응원석·테이블석", wd:20000, wdOff:22000, we:22000, weOff:24000, real:0x464D58, color:0x9CBC32 },
+    L2C: { label:"2층 중앙석",          wd:18000, wdOff:20000, we:20000, weOff:22000, real:0x535863, color:0x4E9FE0 },
+    L2G: { label:"2층 일반석",          wd:13000, wdOff:14000, we:14000, weOff:15000, real:0x535863, color:0x1E3A6E, jr:"주니어 6,000 / 7,000원" },
+    L3:  { label:"3층 일반석",          wd:11000, wdOff:12000, we:12000, weOff:13000, real:0x595F6A, color:0x9B7FC8, jr:"주니어 5,000 / 6,000원" }
   };
 
   var ZONES = [];
   function Z(o){ ZONES.push(o); }
   // Floor center seats — near sideline behind the benches (sky-blue folding chairs)
-  Z({id:"FC1",name:"플로어 중앙 1",badge:"F1",floor:0,tier:"FC",dir:"S_POS",x:-5.7,z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"실제 하늘색 플로어 의자 구역! 선수 발소리와 벤치 사인이 코앞에서 느껴져요."});
-  Z({id:"FC2",name:"플로어 중앙 2",badge:"F2",floor:0,tier:"FC",dir:"S_POS",x:5.7, z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"코트 바로 뒤 낮은 눈높이지만 현장감은 아레나 1등이에요."});
+  // Floor center seats — official map: 플로어 중앙석 2구역 (left, in front of R5–R4), 1구역 (right, in front of R3–R1)
+  Z({id:"FC2",name:"플로어 중앙석 2구역",badge:"F2",floor:0,tier:"FC",dir:"S_POS",x:-5.7,z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"실제 하늘색 플로어 의자 구역! R5–R4 바로 앞, 선수 발소리가 코앞에서 느껴져요."});
+  Z({id:"FC1",name:"플로어 중앙석 1구역",badge:"F1",floor:0,tier:"FC",dir:"S_POS",x:5.7, z:10.05,w:5.0,d:1.4,y0:0.08,y1:0.45,rows:2,seats:18,dist:"10~16m",eye:"1.4m",occ:"5.2%",tip:"R3–R1 바로 앞 하늘색 플로어 의자! 코트 바로 뒤 낮은 눈높이지만 현장감은 아레나 1등이에요."});
   // Floor endline seats — tucked right behind baselines on the sky-blue apron
-  Z({id:"FE1",name:"엔드라인 1",badge:"E1",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"하늘색 베이스라인 패드 바로 뒤! 홈 골밑 플레이를 가까이 즐길 수 있어요."});
-  Z({id:"FE2",name:"엔드라인 2",badge:"E2",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"홈 공격 때는 압도적이고 사진 찍기 아주 좋아요."});
-  Z({id:"FE3",name:"엔드라인 3",badge:"E3",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"원정 골대 뒤 하늘색 엔드라인석. 카메라 동선 옆이라 역동적이에요."});
-  Z({id:"FE4",name:"엔드라인 4",badge:"E4",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"1열은 바닥 높이, 2열은 낮은 단이 올라와 시야가 좋아요."});
+  // Left (-X, home cheering end): FE2 top (-Z, T), FE1 bottom (+Z, B). Right (+X): FE3 top, FE4 bottom.
+  Z({id:"FE2",name:"플로어 엔드라인석 2",badge:"E2",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"왼쪽 응원석(S2) 바로 앞 하늘색 엔드라인석! 홈 골밑 플레이를 가까이 즐길 수 있어요."});
+  Z({id:"FE1",name:"플로어 엔드라인석 1",badge:"E1",floor:0,tier:"FE",dir:"E_NEG",x:-15.85,z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"왼쪽 응원석(S1) 바로 앞! 홈 공격 때는 압도적이고 사진 찍기 아주 좋아요."});
+  Z({id:"FE3",name:"플로어 엔드라인석 3",badge:"E3",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:-3.9,w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"오른쪽 테이블석(S3) 바로 앞 하늘색 엔드라인석. 코트 옆 광고판 너머라 역동적이에요."});
+  Z({id:"FE4",name:"플로어 엔드라인석 4",badge:"E4",floor:0,tier:"FE",dir:"E_POS",x:15.85, z:3.9, w:1.3,d:5.0,y0:0.08,y1:0.45,rows:2,seats:18,dist:"15~19m",eye:"1.4m",occ:"8.5%",tip:"오른쪽 테이블석(S4) 바로 앞! 1열은 바닥 높이, 2열은 낮은 단이 올라와 시야가 좋아요."});
 
-  // 1F R-zone: 10 blocks along both long sides
+  // 1F R-zone: 10 blocks along both long sides (official map)
+  // Top/North (-Z, bench side): R6 R7 R8 R9 R10 left→right; Bottom/South (+Z): R5 R4 R3 R2 R1 left→right.
   var rXS=[-12,-6,0,6,12];
   var rFarS=[123,144,144,144,123], rNearS=[47,144,128,144,111];
   for(var i=0;i<5;i++){
-    var id="R"+(i+1), c=(i===2);
+    var id="R"+(6+i), c=(i===2);
     Z({id:id,name:"1층 "+id+"구역",badge:id,floor:1,tier:"R",dir:"S_NEG",x:rXS[i],z:-14.5,w:5.5,d:6.6,y0:0.65,y1:4.25,rows:10,seats:rFarS[i],
-      dist:c?"11~18m":((i===1||i===3)?"12~22m":"18~27m"),eye:"1.6~3.9m",occ:c?"0%":"4.6%",
-      tip:c?"양쪽 골밑과 센터 서클을 완벽한 균형으로 보는 소노 아레나 베스트 명당!":"단차가 가팔라 앞사람에 크게 가리지 않는 쾌적한 R구역이에요."});
+      dist:c?"10~17m":((i===1||i===3)?"12~22m":"18~27m"),eye:"1.6~3.9m",occ:c?"0.6%":"4.6%",
+      tip:c?"관중 가림이 가장 적은 반대편(벤치 쪽) 측면 중앙석 R8. 양쪽 벤치 분위기와 코트 밸런스가 좋아요.":
+        (i===0?"홈팀 벤치 바로 앞! 선수들 작전 타임과 리액션을 코앞에서 느껴요.":
+        (i===1?"홈팀 벤치 옆 명당! 벤치 사인과 코트 전체가 시원하게 보여요.":
+        (i===3?"원정팀 벤치 옆! 원정 선수들의 리액션을 바로 앞에서 봐요.":
+        (i===4?"원정팀 벤치 바로 앞! 골밑 다툼을 코앞에서 즐기는 자리예요.":"단차가 가팔라 앞사람에 크게 가리지 않는 쾌적한 R구역이에요."))))});
   }
   for(var i2=0;i2<5;i2++){
-    var id2="R"+(i2+6), c2=(i2===2);
-    var b=(i2===0||i2===1)?"홈 벤치 앞!":(i2===3||i2===4)?"원정 벤치 앞!":"측면 중앙!";
+    var id2="R"+(5-i2), c2=(i2===2);
     Z({id:id2,name:"1층 "+id2+"구역",badge:id2,floor:1,tier:"R",dir:"S_POS",x:rXS[i2],z:14.5,w:5.5,d:6.6,y0:0.65,y1:4.25,rows:10,seats:rNearS[i2],
-      dist:c2?"10~17m":((i2===1||i2===3)?"12~21m":"17~26m"),eye:"1.6~3.9m",occ:c2?"0.6%":"4.6%",
-      tip:c2?"관중 가림이 가장 적은 측면 중앙석(R8). 양쪽 벤치 분위기도 다 느껴요.":b+" 선수 작전 타임과 리액션을 코앞에서 볼 수 있어요."});
+      dist:c2?"11~18m":((i2===1||i2===3)?"12~21m":"17~26m"),eye:"1.6~3.9m",occ:c2?"0%":"4.6%",
+      tip:c2?"양쪽 골밑과 센터 서클을 완벽한 균형으로 보는 소노 아레나 베스트 명당!":"플로어 중앙석 바로 뒤! 단차가 가팔라 앞사람에 덜 가리는 쾌적한 R구역이에요."});
   }
 
-  // S-zone table seats behind both baselines (stepped sky-blue SONO panels, golden outer floor)
-  [{id:"S1",x:-22.0,z:-4.1,dir:"E_NEG",side:"홈 응원석"},
-   {id:"S2",x:-22.0,z:4.1, dir:"E_NEG",side:"홈 응원석"},
-   {id:"S3",x:22.0, z:-4.1,dir:"E_POS",side:"원정 쪽"},
-   {id:"S4",x:22.0, z:4.1, dir:"E_POS",side:"원정 쪽"}].forEach(function(s){
-    Z({id:s.id,name:"1층 "+s.id+"구역 (테이블석)",badge:s.id,floor:1,tier:"S",dir:s.dir,
+  // S-zone behind both baselines (official map): left = S2 응원석 (top) / S1 응원석 (bottom);
+  // right = S3 테이블석 (top) / S4 테이블석 (bottom). Stepped sky-blue SONO panels, golden outer floor.
+  [{id:"S2",x:-22.0,z:-4.1,dir:"E_NEG",side:"홈 응원석",nm:"응원석"},
+   {id:"S1",x:-22.0,z:4.1, dir:"E_NEG",side:"홈 응원석",nm:"응원석"},
+   {id:"S3",x:22.0, z:-4.1,dir:"E_POS",side:"원정 쪽",nm:"테이블석"},
+   {id:"S4",x:22.0, z:4.1, dir:"E_POS",side:"원정 쪽",nm:"테이블석"}].forEach(function(s){
+    var isCheer = (s.nm==="응원석");
+    Z({id:s.id,name:"1층 "+s.id+"구역 ("+s.nm+")",badge:s.id,floor:1,tier:"S",dir:s.dir,
       x:s.x,z:s.z,w:5.4,d:7.0,y0:0.95,y1:3.65,rows:4,seats:52,
-      dist:"22~28m",eye:"1.7~3.3m",occ:"34.7%",
-      tip:"넓은 노란 마루 뒤로 하늘색 SONO 테이블 패널이 계단식으로 올라와 있어요. "+s.side+" 골대 뒤 인기 구역!"});
+      dist:"22~28m",eye:"1.7~3.3m",occ:"34.7%",mc:isCheer?0x6B41B8:0x9CBC32,
+      tip:isCheer?"하늘색 SONO 응원석! 홈 응원석 골대 뒤에서 응원전 분위기를 제대로 느껴요.":"넓은 노란 마루 뒤로 하늘색 SONO 테이블 패널이 계단식으로 올라와 있어요. "+s.side+" 골대 뒤 인기 구역!"});
   });
 
-  // 2F A/C (long sides), B/D (ends)
+  // 2F: A1..A7 top (left→right), C7..C1 bottom (left→right), B1..B4 right (top→bottom), D4..D1 left (top→bottom)
   var aXS=[-15.9,-10.6,-5.3,0,5.3,10.6,15.9];
   for(var a=0;a<7;a++){
-    var an=a+1, isCen=(an>=2&&an<=6);
     ["A","C"].forEach(function(p){
-      var aid=p+an;
+      var an = p==="A" ? (a+1) : (7-a);
+      var aid=p+an, isCen=(an>=2&&an<=6), isNavy=(an===1||an===7);
       Z({id:aid,name:"2층 "+aid+"구역",badge:aid,floor:2,tier:isCen?"L2C":"L2G",
         dir:p==="A"?"S_NEG":"S_POS",x:aXS[a],z:p==="A"?-19.9:19.9,w:4.9,d:3.4,y0:5.5,y1:6.9,rows:4,
-        seats:(an===1||an===7)?36:36,dist:an===4?"23~24m":(isCen?"23~31m":"32~37m"),
-        eye:"5.4~6.2m",occ:an===4?"3.6%":"8.1%",
+        seats:36,dist:an===4?"23~24m":(isCen?"23~31m":"32~37m"),
+        eye:"5.4~6.2m",occ:an===4?"3.6%":"8.1%",mc:isNavy?0x1E3A6E:null,
         tip:an===4?"2층 정중앙! 코트 밸런스가 환상적이에요. 1열은 유리 난간이 살짝 걸려요.":"유리 난간과 2층 띠전광판 바로 위, 내려다보는 시야가 좋아요."});
     });
   }
   var bdZS=[-9.3,-3.1,3.1,9.3];
   for(var bd=0;bd<4;bd++){
-    var bn=bd+1;
     ["B","D"].forEach(function(p){
+      var bn = p==="B" ? (bd+1) : (4-bd);
       var bid=p+bn;
       Z({id:bid,name:"2층 "+bid+"구역",badge:bid,floor:2,tier:"L2G",
-        dir:p==="B"?"E_NEG":"E_POS",x:p==="B"?-26.6:26.6,z:bdZS[bd],w:3.4,d:5.6,y0:5.5,y1:6.9,rows:4,
-        seats:40,dist:"32~38m",eye:"5.4~6.2m",occ:"4.9%",
+        dir:p==="B"?"E_POS":"E_NEG",x:p==="B"?26.6:-26.6,z:bdZS[bd],w:3.4,d:5.6,y0:5.5,y1:6.9,rows:4,
+        seats:40,dist:"32~38m",eye:"5.4~6.2m",occ:"4.9%",mc:0x1E3A6E,
         tip:"골대 뒤 2층으로 코트 세로 길이감과 속공 전개가 시원하게 보여요."});
     });
   }
 
-  // 3F E/G (long sides), F/H (ends)
+  // 3F: E1..E7 top (left→right), G7..G1 bottom (left→right), F1..F7 right (top→bottom), H7..H1 left (top→bottom)
   var eXS=[-19.2,-12.8,-6.4,0,6.4,12.8,19.2];
   for(var e=0;e<7;e++){
-    var en=e+1;
     ["E","G"].forEach(function(p){
+      var en = p==="E" ? (e+1) : (7-e);
       var eid=p+en;
       Z({id:eid,name:"3층 "+eid+"구역",badge:eid,floor:3,tier:"L3",
         dir:p==="E"?"S_NEG":"S_POS",x:eXS[e],z:p==="E"?-25.8:25.8,w:5.9,d:6.6,y0:8.6,y1:14.2,rows:9,
@@ -477,17 +490,53 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   }
   var fhZS=[-15.6,-10.4,-5.2,0,5.2,10.4,15.6];
   for(var f=0;f<7;f++){
-    var fn=f+1;
     ["F","H"].forEach(function(p){
+      var fn = p==="F" ? (f+1) : (7-f);
       var fid=p+fn;
       Z({id:fid,name:"3층 "+fid+"구역",badge:fid,floor:3,tier:"L3",
-        dir:p==="F"?"E_NEG":"E_POS",x:p==="F"?-31.9:31.9,z:fhZS[f],w:5.6,d:4.8,y0:8.6,y1:13.6,rows:8,
+        dir:p==="F"?"E_POS":"E_NEG",x:p==="F"?31.9:-31.9,z:fhZS[f],w:5.6,d:4.8,y0:8.6,y1:13.6,rows:8,
         seats:72,dist:"43~53m",eye:"8.8~12.8m",occ:"1.7%",
         tip:"3층 골대 뒤 구역. 시원한 개방감과 부담 없는 가격으로 분위기를 즐기기 좋아요."});
     });
   }
   var byId = {};
   ZONES.forEach(function(z){ byId[z.id]=z; });
+
+  // ==================================================================
+  // 1b. CORNER WEDGES — official seating map
+  //   2F: A1–D4 / A7–B1 / C7–D1 / C1–B4 meet at clean 45° mitered diagonal wedges (GATE 3/4/2/1).
+  //   1F: corner riser connectors bridging the side (R) and end (S) stands.
+  //   3F: wide rounded radial fan corners built in addFanCorner().
+  // ==================================================================
+  var CORNERS = [[1,-1],[1,1],[-1,1],[-1,-1]]; // NE, SE, SW, NW  (+x,-z / +x,+z / -x,+z / -x,-z)
+  function cornerWedge(sx, sz, ax, az, bx, bz, depth){
+    var Ax=sx*ax, Az=sz*az, Bx=sx*bx, Bz=sz*bz;
+    var mx=(Ax+Bx)/2, mz=(Az+Bz)/2, tx=Bx-Ax, tz=Bz-Az, l=Math.hypot(tx,tz);
+    tx/=l; tz/=l;
+    var cx=-tz, cz=tx;
+    if(cx*mx + cz*mz > 0){ cx=-cx; cz=-cz; }
+    return { A:[Ax,Az], B:[Bx,Bz], mid:[mx,mz], c:[cx,cz], t:[tx,tz], span:l,
+      Ap:[Ax-cx*depth, Az-cz*depth], Bp:[Bx-cx*depth, Bz-cz*depth] };
+  }
+  var CORNER_BLOCKS = [];
+  function makeCornerBlock(sx, sz, floor, ax, az, bx, bz, rows, y0, y1, depth){
+    var w = cornerWedge(sx, sz, ax, az, bx, bz, depth);
+    var cx=w.c[0], cz=w.c[1];
+    CORNER_BLOCKS.push({
+      synthetic:true, id:null, floor:floor, tier:"L3", dir:"CORNER",
+      x: w.mid[0] - cx*depth/2, z: w.mid[1] - cz*depth/2,
+      _c:[cx,cz], _r:[-cz,cx], _span:w.span, _depth:depth,
+      _rotY: Math.atan2(-cx, -cz), _style:"bowl",
+      rows:rows, y0:y0, y1:y1
+    });
+  }
+  CORNERS.forEach(function(cn){
+    var sx=cn[0], sz=cn[1];
+    // 1F corner risers: side R front corner -> end S front corner
+    makeCornerBlock(sx, sz, 1, 14.75, 11.2, 19.3, 7.6, 10, 0.65, 4.25, 6.6);
+    // 2F 45° mitered wedges: A outer corner -> B/D outer corner
+    makeCornerBlock(sx, sz, 2, 18.35, 18.2, 24.9, 12.1, 4, 5.5, 6.9, 3.4);
+  });
 
   // ==================================================================
   // 2. STATE
@@ -543,7 +592,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 0.92;
   var aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 4);
 
   canvas.addEventListener("webglcontextlost", function(ev){
@@ -557,14 +606,15 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
 
   var camera = new THREE.PerspectiveCamera(48, 1, 0.2, 340);
 
-  scene.add(new THREE.HemisphereLight(0xDCEBFF, 0x2E3645, 0.95));
-  var keyLight = new THREE.DirectionalLight(0xFFF7E8, 1.0);
+  // Moody, high-contrast broadcast lighting (rebalanced — v1 washed the bowl out to white)
+  scene.add(new THREE.HemisphereLight(0xDCEBFF, 0x2A3240, 0.52));
+  var keyLight = new THREE.DirectionalLight(0xFFF6E6, 0.84);
   keyLight.position.set(24, 46, 28);
   scene.add(keyLight);
-  var rimLight = new THREE.DirectionalLight(0x9BCBFF, 0.42);
+  var rimLight = new THREE.DirectionalLight(0x8FC4FF, 0.34);
   rimLight.position.set(-28, 30, -26);
   scene.add(rimLight);
-  var poolLight = new THREE.PointLight(0xFFF4DC, 0.85, 95, 1.5);
+  var poolLight = new THREE.PointLight(0xFFF4DC, 0.30, 85, 1.5);
   poolLight.position.set(0, 17, 0);
   scene.add(poolLight);
 
@@ -663,7 +713,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     }
     // glossy center reflection sheen
     var gl=g.createRadialGradient(X(0),Y(0),50,X(0),Y(0),L(13.5));
-    gl.addColorStop(0,"rgba(255,252,240,.20)"); gl.addColorStop(.6,"rgba(255,250,235,.06)"); gl.addColorStop(1,"rgba(255,255,255,0)");
+    gl.addColorStop(0,"rgba(255,252,240,.10)"); gl.addColorStop(.6,"rgba(255,250,235,.03)"); gl.addColorStop(1,"rgba(255,255,255,0)");
     g.fillStyle=gl; g.fillRect(cx0,cy0,cw,ch);
     var vg=g.createLinearGradient(0,cy0,0,cy0+ch);
     vg.addColorStop(0,"rgba(0,0,0,.07)"); vg.addColorStop(.14,"rgba(0,0,0,0)"); vg.addColorStop(.86,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.07)");
@@ -914,23 +964,64 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     var t=canvasTex(c); t.wrapS=THREE.RepeatWrapping; return t;
   }
 
-  // ---- Gate (vomitory) sign ----
-  function makeGateTex(num, sponsor){
-    var c=document.createElement("canvas"); c.width=512; c.height=320;
+  // ---- 3F concourse gate sign (출입구 1~10, official map placement) ----
+  function makeGateSignTex(num){
+    var c=document.createElement("canvas"); c.width=512; c.height=192;
     var g=c.getContext("2d");
-    g.fillStyle="#04070D"; g.fillRect(0,0,512,320);
-    var rg=g.createRadialGradient(256,320,10,256,320,300);
-    rg.addColorStop(0,"rgba(46,86,132,.55)"); rg.addColorStop(.6,"rgba(18,32,52,.35)"); rg.addColorStop(1,"rgba(0,0,0,0)");
-    g.fillStyle=rg; g.fillRect(0,86,512,234);
-    // top sign band
-    g.fillStyle="#0E2C58"; g.fillRect(0,0,512,88);
-    g.fillStyle="#FFFFFF"; g.font="900 68px 'Barlow Condensed', Impact, sans-serif";
-    g.textAlign="left"; g.textBaseline="middle"; g.fillText(num, 26, 48);
-    if(sponsor){
-      g.font="800 34px Pretendard, sans-serif"; g.textAlign="right"; g.fillStyle="#EAF3FF";
-      g.fillText(sponsor, 490, 46);
-    }
-    g.fillStyle="#5AB6EC"; g.fillRect(0,88,512,4);
+    g.fillStyle="#08101C"; g.fillRect(0,0,512,192);
+    var gr=g.createLinearGradient(0,0,512,0); gr.addColorStop(0,"#0B213E"); gr.addColorStop(1,"#10335C");
+    g.fillStyle=gr; g.fillRect(4,4,504,184);
+    g.fillStyle="#4FB4F0"; g.fillRect(4,4,14,184);
+    g.fillStyle="#9CDBFF"; g.font="800 34px 'Barlow Condensed', Arial, sans-serif"; g.textAlign="left"; g.textBaseline="middle";
+    g.fillText("출입구", 44, 58);
+    g.fillStyle="#FFFFFF"; g.font="900 108px 'Barlow Condensed', Impact, sans-serif";
+    g.fillText(num, 44, 126);
+    g.fillStyle="#8FD6FF"; g.font="700 22px 'Barlow Condensed', Arial, sans-serif"; g.textAlign="right";
+    g.fillText("GOYANG SONO ARENA", 494, 54);
+    g.fillStyle="#FFC54A";
+    g.beginPath(); g.moveTo(420,116); g.lineTo(478,146); g.lineTo(420,176); g.lineTo(420,156); g.lineTo(360,156); g.lineTo(360,136); g.lineTo(420,136); g.closePath(); g.fill();
+    g.fillStyle="rgba(255,255,255,.35)"; g.fillRect(4,4,504,3); g.fillRect(4,185,504,3);
+    return canvasTex(c);
+  }
+
+  // ---- 2F corner GATE badge (GATE 1~4) ----
+  function makeGateBadgeTex(num){
+    var c=document.createElement("canvas"); c.width=256; c.height=256;
+    var g=c.getContext("2d");
+    g.clearRect(0,0,256,256);
+    g.beginPath(); g.arc(128,128,120,0,Math.PI*2);
+    g.fillStyle="#0B1626"; g.fill();
+    g.lineWidth=10; g.strokeStyle="#9CDBFF"; g.stroke();
+    g.fillStyle="#FFC54A"; g.font="800 40px 'Barlow Condensed', Arial, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText("GATE", 128, 82);
+    g.fillStyle="#FFFFFF"; g.font="900 120px 'Barlow Condensed', Impact, sans-serif";
+    g.fillText(num, 128, 160);
+    return canvasTex(c);
+  }
+
+  // ---- 휠체어장애인석 sign ----
+  function makeWheelchairTex(){
+    var c=document.createElement("canvas"); c.width=512; c.height=128;
+    var g=c.getContext("2d");
+    g.fillStyle="#DFF1FF"; g.fillRect(0,0,512,128);
+    g.fillStyle="#1657A8"; g.fillRect(0,0,14,128);
+    g.strokeStyle="#1657A8"; g.fillStyle="#1657A8";
+    g.beginPath(); g.arc(62,30,10,0,Math.PI*2); g.fill();
+    g.lineWidth=7; g.beginPath(); g.arc(68,76,24,0.3,Math.PI*1.9); g.stroke();
+    g.beginPath(); g.moveTo(62,44); g.lineTo(62,70); g.lineTo(88,70); g.lineTo(96,96); g.lineWidth=9; g.stroke();
+    g.fillStyle="#0F4C95"; g.font="800 38px Pretendard, sans-serif"; g.textAlign="left"; g.textBaseline="middle";
+    g.fillText("휠체어장애인석", 118, 66);
+    return canvasTex(c);
+  }
+
+  // ---- 스카이박스 라벨 ----
+  function makeSkyboxTex(num){
+    var c=document.createElement("canvas"); c.width=384; c.height=96;
+    var g=c.getContext("2d");
+    g.fillStyle="#5E6B7D"; g.fillRect(0,0,384,96);
+    g.strokeStyle="rgba(255,255,255,.35)"; g.lineWidth=4; g.strokeRect(3,3,378,90);
+    g.fillStyle="#FFFFFF"; g.font="800 40px Pretendard, sans-serif"; g.textAlign="center"; g.textBaseline="middle";
+    g.fillText("스카이박스 "+num, 192, 52);
     return canvasTex(c);
   }
 
@@ -1217,7 +1308,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     var c=document.createElement("canvas"); c.width=256; c.height=256;
     var g=c.getContext("2d");
     var rg=g.createRadialGradient(128,128,10,128,128,128);
-    rg.addColorStop(0,"rgba(255,250,235,.16)"); rg.addColorStop(.5,"rgba(255,250,235,.05)"); rg.addColorStop(1,"rgba(255,255,255,0)");
+    rg.addColorStop(0,"rgba(255,250,235,.07)"); rg.addColorStop(.5,"rgba(255,250,235,.025)"); rg.addColorStop(1,"rgba(255,255,255,0)");
     g.fillStyle=rg; g.fillRect(0,0,256,256);
     var t=canvasTex(c);
     var m=new THREE.Mesh(new THREE.PlaneGeometry(30,14), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}));
@@ -1316,45 +1407,47 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
       g.strokeStyle="rgba(255,255,255,.25)"; g.lineWidth=3; g.strokeRect(2,2,508,92);
       return canvasTex(c);
     }
-    function buildBench(x, z, teamHex, label, accent){
+    // s = +1: bench sits on +Z side facing -Z; s = -1: bench sits on -Z (bench) side facing +Z
+    function buildBench(x, z, teamHex, label, accent, s){
       var grp=new THREE.Group();
       var padMat=new THREE.MeshStandardMaterial({color:teamHex, roughness:0.5, metalness:0.05});
       var pad=new THREE.Mesh(new THREE.BoxGeometry(6.6,0.10,0.95), padMat);
       pad.position.set(x,0.08,z); grp.add(pad);
       var back=new THREE.Mesh(new THREE.BoxGeometry(6.6,0.56,0.08), new THREE.MeshStandardMaterial({color:teamHex, roughness:0.55}));
-      back.position.set(x,0.36,z+0.50); grp.add(back);
+      back.position.set(x,0.36,z+s*0.50); grp.add(back);
       // 8 team chairs merged
       var colHex=new THREE.Color(teamHex);
       var cc=[colHex.r*1.05,colHex.g*1.05,colHex.b*1.05];
       var parts=[];
       for(var i=0;i<8;i++){
         var cx=x-2.75+i*0.78;
-        parts.push({geo:new THREE.BoxGeometry(0.46,0.07,0.42), matrix:M4(cx,0.46,z-0.02), color:cc});
-        parts.push({geo:new THREE.BoxGeometry(0.46,0.42,0.06), matrix:M4(cx,0.70,z+0.18,0.12,0,0), color:cc});
-        parts.push({geo:new THREE.BoxGeometry(0.06,0.42,0.06), matrix:M4(cx,0.21,z+0.14), color:[0.15,0.16,0.18]});
+        parts.push({geo:new THREE.BoxGeometry(0.46,0.07,0.42), matrix:M4(cx,0.46,z-s*0.02), color:cc});
+        parts.push({geo:new THREE.BoxGeometry(0.46,0.42,0.06), matrix:M4(cx,0.70,z+s*0.18,s*0.12,0,0), color:cc});
+        parts.push({geo:new THREE.BoxGeometry(0.06,0.42,0.06), matrix:M4(cx,0.21,z+s*0.14), color:[0.15,0.16,0.18]});
       }
       var chairs=new THREE.Mesh(mergeGeoms(parts), new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.55, metalness:0.08}));
       grp.add(chairs);
       var lb=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.48), new THREE.MeshBasicMaterial({map:benchLabelTex(label,accent), toneMapped:false}));
-      lb.position.set(x,0.37,z+0.455); lb.rotation.y=Math.PI; grp.add(lb);
+      lb.position.set(x,0.37,z+s*0.455); lb.rotation.y = s>0 ? Math.PI : 0; grp.add(lb);
       scene.add(grp);
     }
-    buildBench(-6.0, 8.78, 0x2E93D8, "홈 벤치 (소노)", "#5AB6EC");
-    buildBench( 6.0, 8.78, 0xE2612C, "원정 벤치 (KCC)", "#FF8A4C");
-    // Scorer's table
+    // Official map: home bench in front of R6–R7 (top-left), away bench in front of R9–R10 (top-right)
+    buildBench(-6.0, -9.45, 0x2E93D8, "홈 벤치 (소노)", "#5AB6EC", -1);
+    buildBench( 6.0, -9.45, 0xE2612C, "원정 벤치 (KCC)", "#FF8A4C", -1);
+    // Scorer's table (between the benches, bench side)
     var sc=new THREE.Group();
     var desk=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.76,0.72), new THREE.MeshStandardMaterial({color:0x12233C, roughness:0.42, metalness:0.1}));
-    desk.position.set(0,0.42,8.78); sc.add(desk);
+    desk.position.set(0,0.42,-9.45); sc.add(desk);
     var ledC=document.createElement("canvas"); ledC.width=512; ledC.height=96;
     var lg=ledC.getContext("2d");
     lg.fillStyle="#0D2A55"; lg.fillRect(0,0,512,96);
     lg.fillStyle="#8FD6FF"; lg.font="800 38px 'Barlow Condensed', Arial, sans-serif";
     lg.textAlign="center"; lg.textBaseline="middle"; lg.fillText("SCORER'S TABLE · 기록석", 256, 50);
     var led=new THREE.Mesh(new THREE.PlaneGeometry(2.9,0.44), new THREE.MeshBasicMaterial({map:canvasTex(ledC), toneMapped:false}));
-    led.position.set(0,0.46,8.78-0.365); led.rotation.y=Math.PI; sc.add(led);
+    led.position.set(0,0.46,-9.45+0.365); led.rotation.y=0; sc.add(led);
     for(var m=0;m<3;m++){
       var mon=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.28,0.05), new THREE.MeshStandardMaterial({color:0x0B0F16, emissive:0x16324F, emissiveIntensity:0.6}));
-      mon.position.set(-0.9+m*0.9,0.94,8.85); sc.add(mon);
+      mon.position.set(-0.9+m*0.9,0.94,-9.52); sc.add(mon);
     }
     scene.add(sc);
   })();
@@ -1385,7 +1478,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     return new THREE.Vector3(fx + z._r[0]*u - z._c[0]*v, y, fz + z._r[1]*u - z._c[1]*v);
   }
 
-  var STYLE_HEX = { bowl:0x4A4F57, floor:0x5AB6EC, table:0x2B323F };
+  var STYLE_HEX = { bowl:0x3B414B, floor:0x3CA2E2, table:0x2B323F };
   function seatStyleOf(z){ return (z.tier==="FC"||z.tier==="FE") ? "floor" : (z.tier==="S" ? "table" : "bowl"); }
 
   var FLOORS=[0,1,2,3];
@@ -1404,7 +1497,8 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     {geo:new THREE.BoxGeometry(0.34,0.42,0.30), matrix:M4(0,0.21,0.02), color:[0.20,0.21,0.23]}
   ]);
   var seatMat = new THREE.MeshStandardMaterial({vertexColors:true, color:0xffffff, roughness:0.58, metalness:0.10});
-  var concreteMat = new THREE.MeshStandardMaterial({color:0x2A303B, roughness:0.90, metalness:0.05});
+  var concreteMat = new THREE.MeshStandardMaterial({color:0x1F242D, roughness:0.90, metalness:0.05});
+  var cornerStepMat = new THREE.MeshStandardMaterial({color:0x1F242D, roughness:0.90, metalness:0.05, side:THREE.DoubleSide});
   var railMat = new THREE.MeshStandardMaterial({color:0xE4EAF2, roughness:0.34, metalness:0.45});
   var tableTopMat = new THREE.MeshStandardMaterial({color:0xDDE5EE, roughness:0.34, metalness:0.08});
   var sPanelMat = new THREE.MeshStandardMaterial({map:sTableTex, roughness:0.42, metalness:0.05, emissive:0x0A3558, emissiveIntensity:0.22});
@@ -1412,9 +1506,75 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   var unitBox = new THREE.BoxGeometry(1,1,1);
   var unitCyl = new THREE.CylinderGeometry(1,1,1,6);
 
+  // Wide rounded radial-fan 3F corners (official map: E1–H7 / E7–F1 / G7–H1 / G1–F7)
+  function addFanCorner(sx, sz){
+    var fd = floorData[3];
+    var cx = sx*22.15, cz = sz*18.0, a = 6.95, b = 4.5;
+    var rows = 9, y0 = 8.6, y1 = 14.0, depth = 5.8;
+    var stepD = depth/rows, stepH = (y1-y0)/rows;
+    var rnd = mulberry32(9100 + (sx+2)*17 + (sz+2)*31);
+    function P3(t, off, y){ return new THREE.Vector3(cx + sx*(a+off)*Math.sin(t), y, cz + sz*(b+off)*Math.cos(t)); }
+    // curved risers (top tread + front face)
+    var pos = [];
+    function quad(p1,p2,p3,p4){
+      pos.push(p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z, p1.x,p1.y,p1.z, p3.x,p3.y,p3.z, p4.x,p4.y,p4.z);
+    }
+    var NS = 12, dt = Math.PI/2/NS;
+    for(var r=0;r<rows;r++){
+      var offIn = r*stepD, offOut = (r+1)*stepD;
+      var yT = y0 + (r+1)*stepH, hgt = stepH + 0.08;
+      for(var i=0;i<NS;i++){
+        var t0 = i*dt, t1 = (i+1)*dt;
+        quad(P3(t0,offIn,yT), P3(t0,offOut,yT), P3(t1,offOut,yT), P3(t1,offIn,yT));
+        quad(P3(t0,offIn,yT-hgt), P3(t0,offIn,yT), P3(t1,offIn,yT), P3(t1,offIn,yT-hgt));
+      }
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+    g.computeVertexNormals();
+    fd.extras.add(new THREE.Mesh(g, cornerStepMat));
+    // radial handrails + posts
+    [0.06, 0.36, 0.64, 0.94].forEach(function(fr){
+      var t = fr*Math.PI/2;
+      var A = P3(t, 0.15, y0 + stepH + 0.90);
+      var B = P3(t, depth-0.15, y1 + 0.90);
+      fd.rails.push({ a:A, b:B, r:0.040 });
+      for(var k=1;k<=4;k++){
+        var tv = k/4, off = 0.15 + tv*(depth-0.30);
+        var rowIdx = Math.min(rows, Math.max(1, Math.ceil(off/stepD)));
+        var yBase = y0 + rowIdx*stepH;
+        var pTop = P3(t, off, A.y + (B.y-A.y)*tv);
+        if(pTop.y - yBase > 0.15) fd.rails.push({ a:new THREE.Vector3(pTop.x, yBase, pTop.z), b:pTop, r:0.028 });
+      }
+    });
+    // fan seats (arc-length evenly spaced each row)
+    var cols = 16;
+    for(var r2=0;r2<rows;r2++){
+      var yT2 = y0 + (r2+1)*stepH;
+      var off = (r2+0.55)*stepD;
+      var M = 48, cum = [0], prev = P3(0, off, 0);
+      for(var m=1;m<=M;m++){ var cur = P3(m/M*Math.PI/2, off, 0); cum.push(cum[m-1] + cur.distanceTo(prev)); prev = cur; }
+      var total = cum[M];
+      for(var c2=0;c2<cols;c2++){
+        var targetLen = ((c2+0.5)/cols)*total, m2 = 1;
+        while(m2<M && cum[m2] < targetLen) m2++;
+        var seg = (cum[m2]-cum[m2-1]) || 1;
+        var tt = (((m2-1) + (targetLen-cum[m2-1])/seg)/M)*Math.PI/2;
+        var p = P3(tt, off, yT2);
+        var fx = cx - p.x, fz = cz - p.z, fl = Math.hypot(fx,fz) || 1; fx/=fl; fz/=fl;
+        var rotY = Math.atan2(-fx, -fz);
+        fd.seatPos.push(p.x, p.y, p.z);
+        fd.seatRot.push(rotY);
+        fd.seatZone.push(-1);
+        fd.seatVar.push(0.86 + rnd()*0.26);
+        fd.seatRecs.push({ x:p.x, y:p.y, z:p.z, rotY:rotY });
+      }
+    }
+  }
+
   (function buildBowl(){
     var rndSeat = mulberry32(20251231);
-    ZONES.forEach(function(z){
+    ZONES.concat(CORNER_BLOCKS).forEach(function(z){
       zoneBasis(z);
       var fd = floorData[z.floor];
       var stepD = z._depth / z.rows;
@@ -1429,7 +1589,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
         var yT = z.y0 + (r+1)*stepH;
         var hgt = stepH + 0.08;
         var sp = localToWorld(z, 0, r*stepD + stepD/2, yT - hgt/2);
-        fd.steps.push({ pos:sp, scale: isSide ? [z._span, hgt, stepD] : [stepD, hgt, z._span] });
+        fd.steps.push({ pos:sp, scale: (isSide || z.dir==="CORNER") ? [z._span, hgt, stepD] : [stepD, hgt, z._span], rotY: z.dir==="CORNER" ? z._rotY : 0 });
 
         if(z.tier === "S"){
           // sky-blue SONO panel front + light tabletop
@@ -1495,8 +1655,8 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
         });
       }
 
-      // exact raycaster hit quad (inner->outer slanted plane)
-      (function(){
+      // exact raycaster hit quad (inner->outer slanted plane) — real zones only
+      if(!z.synthetic) (function(){
         var hw = z._span/2;
         var A = localToWorld(z, -hw, 0, z.y0 + 0.25);
         var B = localToWorld(z,  hw, 0, z.y0 + 0.25);
@@ -1519,6 +1679,9 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
       z._anchor = localToWorld(z, 0, z._depth*0.55, (z.y0+z.y1)*0.5 + 1.25);
     });
 
+    // rounded radial-fan 3F corners
+    CORNERS.forEach(function(cn){ addFanCorner(cn[0], cn[1]); });
+
     // Build per-floor instanced meshes
     FLOORS.forEach(function(f){
       var fd = floorData[f];
@@ -1528,7 +1691,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
         var stepMesh = new THREE.InstancedMesh(unitBox, concreteMat, fd.steps.length);
         for(i=0;i<fd.steps.length;i++){
           var s = fd.steps[i];
-          dm.position.copy(s.pos); dm.rotation.set(0,0,0);
+          dm.position.copy(s.pos); dm.rotation.set(0, s.rotY||0, 0);
           dm.scale.set(s.scale[0], s.scale[1], s.scale[2]);
           dm.updateMatrix(); stepMesh.setMatrixAt(i, dm.matrix);
         }
@@ -1564,7 +1727,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
           dm2.updateMatrix(); sm.setMatrixAt(i, dm2.matrix);
         }
         sm.instanceMatrix.needsUpdate = true;
-        var c0 = new THREE.Color(0x4A4F57);
+        var c0 = new THREE.Color(0x3B414B);
         for(i=0;i<n;i++) sm.setColorAt(i, c0);
         sm.instanceColor.needsUpdate = true;
         sm.frustumCulled = false;
@@ -1584,7 +1747,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   var crowdHeadMat = new THREE.MeshStandardMaterial({color:0xC49A74, roughness:0.80});
 
   (function buildCrowd(){
-    var palette = [0x1C2431,0x1C2431,0x1C2431,0x20242B,0x20242B,0x6EBFE8,0x6EBFE8,0xD8DEE6,0xD8DEE6,0x6B7480,0xB33A3A,0x2E5A8A];
+    var palette = [0x18202C,0x18202C,0x18202C,0x20242B,0x20242B,0x2B3E58,0x34557A,0x3E6E96,0x55637A,0x6E7C8E,0x7C3A3A,0x2E4E78];
     FLOORS.forEach(function(f){
       var fd = floorData[f];
       var n = fd.seatZone.length;
@@ -1642,8 +1805,55 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   // 7. PERIMETER — skirts, scrolling LED ribbon, glass balustrades,
   //    gates, sponsor fascia boards, court-side LED ad ribbon
   // ==================================================================
-  var per2 = [[-24.85,-13.2],[-19.9,-18.15],[19.9,-18.15],[24.85,-13.2],[24.85,13.2],[19.9,18.15],[-19.9,18.15],[-24.85,13.2]];
-  var per3 = [[-29.1,-17.5],[-24.15,-22.45],[24.15,-22.45],[29.1,-17.5],[29.1,17.5],[24.15,22.45],[-24.15,22.45],[-29.1,17.5]];
+  // 2F perimeter — 45° mitered corner wedges meeting the zone fronts (inset 0.06 m so bands never z-fight the steps)
+  var per2 = [[-18.31,-18.16],[18.31,-18.16],[24.86,-12.06],[24.86,12.06],[18.31,18.16],[-18.31,18.16],[-24.86,12.06],[-24.86,-12.06]];
+
+  // 3F perimeter — wide rounded-corner (quarter-ellipse) radial fan outline
+  function arcPts3(sx, sz, off, n){
+    var cx = sx*22.15, cz = sz*18.0, a = 6.95+off, b = 4.5+off, out=[];
+    for(var i=0;i<=n;i++){ var t=i/n*Math.PI/2; out.push([cx + sx*a*Math.sin(t), cz + sz*b*Math.cos(t)]); }
+    return out;
+  }
+  function buildPer3(inset, n){
+    var N = n||8, off = -(inset||0);
+    var zt = -22.5 + inset, zb = 22.5 - inset, xr = 29.1 - inset, xl = -29.1 + inset;
+    var pts=[];
+    pts.push([-22.15, zt],[22.15, zt]);
+    arcPts3(1,-1,off,N).forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([xr, 18.0]);
+    arcPts3(1,1,off,N).slice().reverse().forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([-22.15, zb]);
+    arcPts3(-1,1,off,N).forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([xl, -18.0]);
+    arcPts3(-1,-1,off,N).slice().reverse().forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.pop();
+    return pts;
+  }
+  var per3 = buildPer3(0.06, 8);
+
+  // Outer bowl shells — dark recessed concrete walls closing every gap behind the tiers
+  function buildPer1(){
+    var w1=cornerWedge(1,-1,14.75,11.2,19.3,7.6,6.6), w2=cornerWedge(1,1,14.75,11.2,19.3,7.6,6.6);
+    var w3=cornerWedge(-1,1,14.75,11.2,19.3,7.6,6.6), w4=cornerWedge(-1,-1,14.75,11.2,19.3,7.6,6.6);
+    return [[-14.75,-17.8],[14.75,-17.8], w1.Ap, w1.Bp, [24.7,-7.6],[24.7,7.6], w2.Ap, w2.Bp, [14.75,17.8],[-14.75,17.8], w3.Ap, w3.Bp, [-24.7,7.6],[-24.7,-7.6], w4.Ap, w4.Bp];
+  }
+  function buildPer2Back(){
+    var w1=cornerWedge(1,-1,18.35,18.2,24.9,12.1,3.4), w2=cornerWedge(1,1,18.35,18.2,24.9,12.1,3.4);
+    var w3=cornerWedge(-1,1,18.35,18.2,24.9,12.1,3.4), w4=cornerWedge(-1,-1,18.35,18.2,24.9,12.1,3.4);
+    return [[-18.35,-21.6],[18.35,-21.6], w1.Ap, w1.Bp, [28.3,-12.1],[28.3,12.1], w2.Ap, w2.Bp, [18.35,21.6],[-18.35,21.6], w3.Ap, w3.Bp, [-28.3,12.1],[-28.3,-12.1], w4.Ap, w4.Bp];
+  }
+  function buildPer3Back(){
+    var N=8, off=5.95, pts=[];
+    pts.push([-22.15,-29.1],[22.15,-29.1]);
+    arcPts3(1,-1,off,N).forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([34.7,18.0]);
+    arcPts3(1,1,off,N).slice().reverse().forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([-22.15,29.1]);
+    arcPts3(-1,1,off,N).forEach(function(p,i){ if(i>0) pts.push(p); });
+    pts.push([-34.7,-18.0]);
+    arcPts3(-1,-1,off,N).slice().reverse().forEach(function(p,i){ if(i>0) pts.push(p); });
+    return pts;
+  }
 
   function bandGeometry(points, y0, y1){
     var pos=[], uv=[], us=[0], dist=0, n=points.length, i;
@@ -1664,17 +1874,45 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     geo.computeVertexNormals();
     return { geo:geo, total:dist };
   }
+  // open strip (no closing edge) — used for curved corner fascia panels
+  function stripGeometry(points, y0, y1){
+    var pos=[], uv=[], n=points.length, dist=0, us=[0], i;
+    for(i=1;i<n;i++){
+      dist += Math.hypot(points[i][0]-points[i-1][0], points[i][1]-points[i-1][1]);
+      us.push(dist);
+    }
+    for(i=0;i<n-1;i++){
+      var p0=points[i], p1=points[i+1];
+      var u0=us[i]/dist, u1=us[i+1]/dist;
+      pos.push(p0[0],y0,p0[1], p1[0],y0,p1[1], p1[0],y1,p1[1],  p0[0],y0,p0[1], p1[0],y1,p1[1], p0[0],y1,p0[1]);
+      uv.push(u0,0, u1,0, u1,1,  u0,0, u1,1, u0,1);
+    }
+    var geo=new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    return { geo:geo, total:dist };
+  }
 
   var ribTex = makeRibbonTex();
   var ribTile = 16; // metres per texture tile
   var adTex = makeAdBoardTex();
   (function buildPerimeter(){
-    var skirtMat = new THREE.MeshStandardMaterial({color:0x1A2230, roughness:0.85, metalness:0.05, side:THREE.DoubleSide});
-    var glassMat = new THREE.MeshPhysicalMaterial({color:0xCFEAFF, transparent:true, opacity:0.17, roughness:0.07, metalness:0.0, side:THREE.DoubleSide, depthWrite:false, emissive:0x214A73, emissiveIntensity:0.35});
+    var skirtMat = new THREE.MeshStandardMaterial({color:0x161D2A, roughness:0.85, metalness:0.05, side:THREE.DoubleSide});
+    var shellMat = new THREE.MeshStandardMaterial({color:0x1F242D, roughness:0.88, metalness:0.06, side:THREE.DoubleSide});
+    var glassMat = new THREE.MeshPhysicalMaterial({color:0xCFEAFF, transparent:true, opacity:0.15, roughness:0.07, metalness:0.0, side:THREE.DoubleSide, depthWrite:false, emissive:0x1B3F66, emissiveIntensity:0.32});
     var alumMat = new THREE.MeshStandardMaterial({color:0xD5DDE8, roughness:0.30, metalness:0.6, side:THREE.DoubleSide});
 
-    // 2F LED ribbon / trim / glass / rail (open cutaway — no opaque wall below)
-    var b = bandGeometry(per2, 4.60, 5.44);
+    // --- outer concrete bowl shells: 1F skirt, 2F back wall, 3F rounded back wall ---
+    scene.add(new THREE.Mesh(bandGeometry(buildPer1(), 0.0, 4.30).geo, shellMat));
+    scene.add(new THREE.Mesh(bandGeometry(buildPer2Back(), 4.30, 7.05).geo, shellMat));
+    scene.add(new THREE.Mesh(bandGeometry(buildPer3Back(), 7.05, 14.44).geo, shellMat));
+
+    // 2F deck fascia (ties 1F shell to the LED ribbon) + LED ribbon / trim / glass / rail
+    var b = bandGeometry(per2, 4.30, 4.60);
+    scene.add(new THREE.Mesh(b.geo, shellMat));
+
+    b = bandGeometry(per2, 4.60, 5.44);
     ribTex.wrapS = THREE.RepeatWrapping;
     ribTex.repeat.x = b.total / ribTile;
     var ribMesh = new THREE.Mesh(b.geo, new THREE.MeshBasicMaterial({map:ribTex, toneMapped:false, side:THREE.DoubleSide, fog:false}));
@@ -1689,7 +1927,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     b = bandGeometry(per2, 6.95, 7.07);
     scene.add(new THREE.Mesh(b.geo, alumMat));
 
-    // 3F front fascia band (carries sponsor boards; compact so the bowl stays visible)
+    // 3F front fascia band (rounded corners, carries sponsor boards + gates)
     b = bandGeometry(per3, 7.45, 8.65);
     scene.add(new THREE.Mesh(b.geo, skirtMat));
 
@@ -1699,38 +1937,28 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     b = bandGeometry(per3, 10.15, 10.27);
     scene.add(new THREE.Mesh(b.geo, alumMat));
 
-    // Entry gates (vomitories) 1·2·3·8·9·10
-    var gates = [
-      { n:"10", sp:"SONO 소노홀딩스", x:-8.5,  z:-18.06, ry:0 },
-      { n:"1",  sp:"트리니티항공",  x:8.5,   z:-18.06, ry:0 },
-      { n:"9",  sp:"",            x:-24.76, z:-8.5,  ry:Math.PI/2 },
-      { n:"2",  sp:"",            x:24.76,  z:-8.5,  ry:-Math.PI/2 },
-      { n:"3",  sp:"SPYDER",      x:24.76,  z:8.5,   ry:-Math.PI/2 },
-      { n:"8",  sp:"일산백병원",     x:-24.76, z:8.5,   ry:Math.PI/2 }
-    ];
-    gates.forEach(function(gt){
-      var mat = new THREE.MeshBasicMaterial({map:makeGateTex(gt.n, gt.sp), toneMapped:false, fog:false});
-      var pl = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.95), mat);
-      pl.position.set(gt.x, 6.40, gt.z); pl.rotation.y = gt.ry;
-      scene.add(pl);
-      var nx = Math.sin(gt.ry), nz = Math.cos(gt.ry);
-      var back = new THREE.Mesh(new THREE.BoxGeometry(3.55, 2.05, 0.10), new THREE.MeshStandardMaterial({color:0x070B12, roughness:0.9}));
-      back.position.set(gt.x - nx*0.07, 6.40, gt.z - nz*0.07);
-      back.rotation.y = gt.ry;
-      scene.add(back);
+    // --- 2F corner GATE badges: GATE 1 SE, 2 SW, 3 NW, 4 NE (official map) ---
+    [{n:1,sx:1,sz:1},{n:2,sx:-1,sz:1},{n:3,sx:-1,sz:-1},{n:4,sx:1,sz:-1}].forEach(function(g){
+      var w = cornerWedge(g.sx, g.sz, 18.35, 18.2, 24.9, 12.1, 3.4);
+      var badge = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5),
+        new THREE.MeshBasicMaterial({map:makeGateBadgeTex(g.n), transparent:true, toneMapped:false, fog:false}));
+      badge.position.set(w.mid[0] + w.c[0]*0.10, 5.04, w.mid[1] + w.c[1]*0.10);
+      badge.rotation.y = Math.atan2(w.c[0], w.c[1]);
+      scene.add(badge);
     });
 
-    // 3F sponsor fascia boards
+    // --- 3F sponsor fascia boards (straight segments; official gate gaps kept clear) ---
     var sponsors = [
-      { t:"인제대학교 일산백병원", type:"light", x:-10.5, z:-22.39, ry:0, w:9.6 },
-      { t:"SONO SKY GUNNERS",   type:"sky",   x:0,     z:-22.39, ry:0, w:6.6 },
-      { t:"고양도시관리공사",     type:"white", x:10.5,  z:-22.39, ry:0, w:9.6 },
-      { t:"트리니티항공",        type:"navy",  x:-10.5, z:22.39,  ry:Math.PI, w:9.6 },
-      { t:"SONOSEASON 소노시즌", type:"dark",  x:10.5,  z:22.39,  ry:Math.PI, w:9.6 },
-      { t:"SPYDER",            type:"black", x:-29.03, z:-8, ry:Math.PI/2, w:9.2 },
-      { t:"SONO SKY GUNNERS",  type:"sky",   x:-29.03, z:8,  ry:Math.PI/2, w:8.4 },
-      { t:"인제대학교 일산백병원", type:"light", x:29.03, z:-8, ry:-Math.PI/2, w:9.6 },
-      { t:"고양도시관리공사",     type:"white", x:29.03, z:8,  ry:-Math.PI/2, w:9.6 }
+      { t:"인제대학교 일산백병원", type:"light", x:-17.2, z:-22.42, ry:0, w:8.2 },
+      { t:"SONO SKY GUNNERS",   type:"sky",   x:-8.3,  z:-22.42, ry:0, w:8.0 },
+      { t:"고양도시관리공사",     type:"white", x:16.6,  z:-22.42, ry:0, w:9.4 },
+      { t:"트리니티항공",        type:"navy",  x:29.02, z:-9.6, ry:-Math.PI/2, w:8.0 },
+      { t:"SPYDER",            type:"black", x:29.02, z:9.6,  ry:-Math.PI/2, w:8.0 },
+      { t:"SONOSEASON 소노시즌", type:"dark",  x:-16.5, z:22.42, ry:Math.PI, w:9.0 },
+      { t:"SONO SKY GUNNERS",  type:"sky",   x:0,     z:22.42, ry:Math.PI, w:7.6 },
+      { t:"고양도시관리공사",     type:"white", x:16.5,  z:22.42, ry:Math.PI, w:9.0 },
+      { t:"인제대학교 일산백병원", type:"light", x:-29.02, z:-9.6, ry:Math.PI/2, w:8.0 },
+      { t:"SONO SKY GUNNERS",  type:"sky",   x:-29.02, z:9.6,  ry:Math.PI/2, w:8.0 }
     ];
     sponsors.forEach(function(sp){
       var tex = makeFasciaTex(sp.t, sp.type);
@@ -1746,14 +1974,72 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
       scene.add(rail);
     });
 
-    // Court-side glowing LED ad ribbon behind the far sideline
+    // curved sponsor fascia panels wrapping the 4 rounded 3F corners continuously
+    var cornerFascia = [
+      { sx:1, sz:-1, text:"SONO SKY GUNNERS", type:"sky", rev:false },
+      { sx:1, sz:1,  text:"GOYANG SONO ARENA", type:"dark", rev:true },
+      { sx:-1, sz:1, text:"SONO SKY GUNNERS", type:"sky", rev:false },
+      { sx:-1, sz:-1, text:"GOYANG SONO ARENA", type:"dark", rev:true }
+    ];
+    cornerFascia.forEach(function(cf){
+      var pts = arcPts3(cf.sx, cf.sz, -0.09, 10);
+      if(cf.rev) pts = pts.slice().reverse();
+      var sb = stripGeometry(pts, 7.55, 8.55);
+      scene.add(new THREE.Mesh(sb.geo, new THREE.MeshBasicMaterial({map:makeFasciaTex(cf.text, cf.type), toneMapped:false, fog:false, side:THREE.DoubleSide})));
+    });
+
+    // --- 출입구 1~10 around the 3F concourse (official seating map positions) ---
+    var gateSigns = [
+      { n:"10", x:-3.2, z:-22.40, ry:0 },
+      { n:"1",  x:9.6,  z:-22.40, ry:0 },
+      { n:"3",  x:29.0, z:0, ry:-Math.PI/2 },
+      { n:"5",  x:9.6,  z:22.40, ry:Math.PI },
+      { n:"6",  x:-9.6, z:22.40, ry:Math.PI },
+      { n:"8",  x:-29.0, z:0, ry:Math.PI/2 },
+      { n:"2",  sx:1,  sz:-1 },
+      { n:"4",  sx:1,  sz:1 },
+      { n:"7",  sx:-1, sz:1 },
+      { n:"9",  sx:-1, sz:-1 }
+    ];
+    gateSigns.forEach(function(gt){
+      var mat = new THREE.MeshBasicMaterial({map:makeGateSignTex(gt.n), toneMapped:false, fog:false});
+      var pl = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), mat);
+      if(gt.sx !== undefined){
+        var t = Math.PI/4;
+        var px = gt.sx*22.15 + gt.sx*(6.95-0.13)*Math.sin(t);
+        var pz = gt.sz*18.0 + gt.sz*(4.5-0.13)*Math.cos(t);
+        pl.position.set(px, 8.05, pz);
+        pl.rotation.y = Math.atan2(-gt.sx*Math.sin(t), -gt.sz*Math.cos(t));
+      } else {
+        pl.position.set(gt.x, 8.05, gt.z);
+        pl.rotation.y = gt.ry;
+      }
+      scene.add(pl);
+    });
+
+    // --- 휠체어장애인석 (E4 front / F4 / H4 per official map) ---
+    [{ x:3.2, z:-22.40, ry:0, w:5.8 },
+     { x:29.0, z:-3.0, ry:-Math.PI/2, w:2.9 },
+     { x:-29.0, z:3.0, ry:Math.PI/2, w:2.9 }].forEach(function(wc){
+      var pl = new THREE.Mesh(new THREE.PlaneGeometry(wc.w, 0.86), new THREE.MeshBasicMaterial({map:makeWheelchairTex(), toneMapped:false, fog:false}));
+      pl.position.set(wc.x, 8.05, wc.z); pl.rotation.y = wc.ry; scene.add(pl);
+    });
+
+    // --- 스카이박스 1~6 hint behind the G stand (+Z) ---
+    for(var sk=1; sk<=6; sk++){
+      var skx = 15.0 - (sk-1)*5.2;
+      var skp = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.74), new THREE.MeshBasicMaterial({map:makeSkyboxTex(sk), toneMapped:false, fog:false}));
+      skp.position.set(skx, 14.86, 29.02); skp.rotation.y = Math.PI; scene.add(skp);
+    }
+
+    // Court-side glowing LED ad ribbon along the bench (-Z) sideline
     adTex.repeat.x = 1;
     var adW = 26.0, adH = 0.72;
     var ad = new THREE.Mesh(new THREE.PlaneGeometry(adW, adH), new THREE.MeshBasicMaterial({map:adTex, toneMapped:false, fog:false}));
-    ad.position.set(0, 0.58, -8.66);
+    ad.position.set(0, 0.58, -8.62);
     scene.add(ad);
     var adBack = new THREE.Mesh(new THREE.BoxGeometry(adW+0.2, 0.84, 0.07), new THREE.MeshStandardMaterial({color:0x080C12, roughness:0.7}));
-    adBack.position.set(0, 0.56, -8.72);
+    adBack.position.set(0, 0.56, -8.68);
     scene.add(adBack);
   })();
 
@@ -1812,7 +2098,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
       scr.position.z = 0.05; grp.add(scr);
       var housing = new THREE.Mesh(new THREE.BoxGeometry(4.95, 2.65, 0.26), new THREE.MeshStandardMaterial({color:0x0B1018, roughness:0.65}));
       housing.position.z = -0.10; grp.add(housing);
-      var cx = sx*23.6, cz = -25.6, cy = 14.7;
+      var cx = sx*23.6, cz = -25.6, cy = 15.5;
       grp.position.set(cx, cy, cz);
       grp.rotation.y = Math.atan2(-cx, -cz);
       scene.add(grp);
@@ -2082,11 +2368,11 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
 
   var _col = new THREE.Color();
   function seatBaseHex(zi){
-    if(zi < 0) return 0x4A4F57;
+    if(zi < 0) return STYLE_HEX.bowl;
     var z = ZONES[zi];
     if(z.id === state.selected) return 0x5EC5FF;
     if(state.compare && z.id === state.compare) return 0xFF7F4C;
-    if(state.colorByTier) return TIERS[z.tier].color;
+    if(state.colorByTier) return (z.mc != null) ? z.mc : TIERS[z.tier].color;
     return STYLE_HEX[z._style];
   }
   function refreshColors(){
