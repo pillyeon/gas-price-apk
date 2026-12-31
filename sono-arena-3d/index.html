@@ -524,6 +524,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
     var cx=w.c[0], cz=w.c[1];
     CORNER_BLOCKS.push({
       synthetic:true, id:null, floor:floor, tier:"L3", dir:"CORNER",
+      ci: floor===1 ? 0 : 1,
       x: w.mid[0] - cx*depth/2, z: w.mid[1] - cz*depth/2,
       _c:[cx,cz], _r:[-cz,cx], _span:w.span, _depth:depth,
       _rotY: Math.atan2(-cx, -cz), _style:"bowl",
@@ -1565,7 +1566,7 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
         var rotY = Math.atan2(-fx, -fz);
         fd.seatPos.push(p.x, p.y, p.z);
         fd.seatRot.push(rotY);
-        fd.seatZone.push(-1);
+        fd.seatZone.push(-3);
         fd.seatVar.push(0.86 + rnd()*0.26);
         fd.seatRecs.push({ x:p.x, y:p.y, z:p.z, rotY:rotY });
       }
@@ -1627,7 +1628,9 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
           var p = localToWorld(z, u, vs, yT2);
           fd.seatPos.push(p.x, p.y, p.z);
           fd.seatRot.push(z._rotY);
-          fd.seatZone.push(ZONES.indexOf(z));
+          var szi = ZONES.indexOf(z);
+          if(szi < 0) szi = -1 - (z.ci != null ? z.ci : 0);
+          fd.seatZone.push(szi);
           var vr = 0.86 + rndSeat()*0.26;
           fd.seatVar.push(vr);
           fd.seatRecs.push({ x:p.x, y:p.y, z:p.z, rotY:z._rotY });
@@ -2367,8 +2370,16 @@ canvas#ov{position:absolute;inset:0;width:100%;height:100%;display:block;pointer
   var standBtn = document.getElementById("standBtn"), spinBtn = document.getElementById("spinBtn"), colorBtn = document.getElementById("colorBtn");
 
   var _col = new THREE.Color();
+  // 등급 색상 mode: corner wedges / fan corners follow their neighbours (1F R green, 2F navy, 3F purple)
+  var SYNTH_COLORS = [0x2E9B5C, 0x1E3A6E, 0x9B7FC8];
   function seatBaseHex(zi){
-    if(zi < 0) return STYLE_HEX.bowl;
+    if(zi < 0){
+      if(state.colorByTier){
+        var ci = -1 - zi;
+        if(ci >= 0 && ci < SYNTH_COLORS.length) return SYNTH_COLORS[ci];
+      }
+      return STYLE_HEX.bowl;
+    }
     var z = ZONES[zi];
     if(z.id === state.selected) return 0x5EC5FF;
     if(state.compare && z.id === state.compare) return 0xFF7F4C;
